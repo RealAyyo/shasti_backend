@@ -95,6 +95,7 @@ func lockGame(ctx context.Context, tx pgx.Tx, id string) (View, error) {
 }
 
 func (g *View) includes(actor string) bool { return actor == g.White.ID || actor == g.Black.ID }
+
 func (g *View) player(id string) *Player {
 	if g.White.ID == id {
 		return &g.White
@@ -140,6 +141,13 @@ type Page struct {
 }
 
 func (s *Service) History(ctx context.Context, actor, cursor string, limit int) (Page, error) {
+	return s.ProfileHistory(ctx, actor, actor, cursor, limit)
+}
+
+func (s *Service) ProfileHistory(ctx context.Context, viewer, actor, cursor string, limit int) (Page, error) {
+	if !uuid.MatchString(actor) {
+		return Page{}, ErrMissing
+	}
 	if limit < 1 || limit > 100 {
 		return Page{}, ErrInvalid
 	}
@@ -158,8 +166,9 @@ func (s *Service) History(ctx context.Context, actor, cursor string, limit int) 
 		at, id = &parsed, &key
 	}
 	rows, err := s.pool.Query(ctx, columns+`where g.status='finished' and $1 in (g.white_id,g.black_id)
+ and ($5::uuid=$1 or can_view($5,$1,case when g.white_id=$1 then g.black_id else g.white_id end,false))
  and ($2::timestamptz is null or (g.finished_at,g.id)<($2,$3::uuid))
- order by g.finished_at desc,g.id desc limit $4`, actor, at, id, limit+1)
+ order by g.finished_at desc,g.id desc limit $4`, actor, at, id, limit+1, viewer)
 	if err != nil {
 		return Page{}, err
 	}
@@ -190,11 +199,17 @@ type Step struct {
 }
 
 func (s *Service) Replay(ctx context.Context, actor, id string) ([]Step, error) {
-	if !uuid.MatchString(id) {
+	return s.ProfileReplay(ctx, actor, actor, id)
+}
+
+func (s *Service) ProfileReplay(ctx context.Context, viewer, actor, id string) ([]Step, error) {
+	if !uuid.MatchString(actor) || !uuid.MatchString(id) {
 		return nil, ErrMissing
 	}
 	rows, err := s.pool.Query(ctx, `select s.version,s.kind,s.at,s.position from game_steps s
- join games g on g.id=s.game_id where g.id=$1 and $2 in (g.white_id,g.black_id) order by s.version`, id, actor)
+ join games g on g.id=s.game_id where g.id=$1 and $2 in (g.white_id,g.black_id) and
+ ($3::uuid=$2 or (g.status='finished' and can_view($3,$2,case when g.white_id=$2 then g.black_id else g.white_id end,false)))
+ order by s.version`, id, actor, viewer)
 	if err != nil {
 		return nil, err
 	}

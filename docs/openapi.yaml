@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: SHASTI
-  version: 1.0.0
+  version: 1.1.0
   description: |
     Команды и снимки передаются по HTTP. Токен сессии действует 30 дней.
     Время в RFC 3339. Используйте UUID в нижнем регистре.
@@ -9,7 +9,7 @@ info:
     WebSocket в production — wss://shasti.ru/connection/websocket,
     локально — ws://127.0.0.1:18000/connection/websocket.
     JWT автоматически подписывает соединение на user:<player.id>.
-    Поле push.pub.data содержит GameEvent или EmotionEvent.
+    Поле push.pub.data содержит GameEvent, EmotionEvent, SocialEvent или WatchEvent.
     Сверяйте снимки по game.id и game.version. Для эмоций используйте game_id, player_id и id.
     После переподключения отправьте presence и перечитайте /v1/current.
 servers:
@@ -221,6 +221,182 @@ paths:
         '404': {$ref: '#/components/responses/NotFound'}
         '429': {$ref: '#/components/responses/Limited'}
         '500': {$ref: '#/components/responses/Internal'}
+  /v1/me/device:
+    put:
+      operationId: registerDevice
+      summary: Привязать токен FCM к текущей сессии
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token]
+              additionalProperties: false
+              properties:
+                token: {type: string, minLength: 20, maxLength: 2048}
+      responses:
+        '204': {description: OK}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Guest'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '429': {$ref: '#/components/responses/Limited'}
+    delete:
+      operationId: unregisterDevice
+      summary: Отключить push для текущей сессии
+      responses:
+        '204': {description: OK}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Guest'}
+        '429': {$ref: '#/components/responses/Limited'}
+  /v1/version:
+    get:
+      operationId: checkBuild
+      summary: Проверить сборку до входа
+      security: []
+      parameters:
+        - {name: platform, in: query, required: true, schema: {type: string, enum: [ios, android]}}
+        - {name: build, in: query, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/Compatibility'}}}}
+        '503': {description: Некорректная минимальная сборка на сервере}
+        '400': {$ref: '#/components/responses/BadRequest'}
+  /v1/players:
+    get:
+      operationId: findPlayers
+      summary: Искать по началу ника
+      parameters:
+        - {name: q, in: query, required: true, schema: {type: string, minLength: 2, maxLength: 24}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/Profile'}}}}}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Guest'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '429': {$ref: '#/components/responses/Limited'}
+        '500': {$ref: '#/components/responses/Internal'}
+  /v1/social:
+    get:
+      operationId: listContacts
+      summary: Друзья, заявки, блокировки и приглашения
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/Contact'}}}}}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Guest'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '429': {$ref: '#/components/responses/Limited'}
+        '500': {$ref: '#/components/responses/Internal'}
+  /v1/privacy:
+    get:
+      operationId: getPrivacy
+      summary: Узнать видимость партий
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/Privacy'}}}}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Guest'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '429': {$ref: '#/components/responses/Limited'}
+        '500': {$ref: '#/components/responses/Internal'}
+    put:
+      operationId: setPrivacy
+      summary: Заменить обе настройки приватности
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/Privacy'}}}}
+      responses:
+        '204': {description: OK}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Guest'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '429': {$ref: '#/components/responses/Limited'}
+        '500': {$ref: '#/components/responses/Internal'}
+  /v1/players/{id}/watch:
+    post:
+      operationId: watchGame
+      summary: Получить доску и JWT подписки на 60 секунд
+      parameters:
+        - {name: id, in: path, required: true, schema: {$ref: '#/components/schemas/UUID'}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/Watch'}}}}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Guest'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '429': {$ref: '#/components/responses/Limited'}
+        '500': {$ref: '#/components/responses/Internal'}
+  /v1/watch:
+    delete:
+      operationId: stopWatching
+      summary: Завершить просмотр
+      responses:
+        '204': {description: OK}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Guest'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '429': {$ref: '#/components/responses/Limited'}
+        '500': {$ref: '#/components/responses/Internal'}
+  /v1/games/{game}/viewers:
+    get:
+      operationId: countViewers
+      summary: Число зрителей для участников
+      parameters:
+        - {$ref: '#/components/parameters/GameID'}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/Viewers'}}}}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Guest'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '429': {$ref: '#/components/responses/Limited'}
+        '500': {$ref: '#/components/responses/Internal'}
+  /v1/players/{id}/head-to-head:
+    get:
+      operationId: getHeadToHead
+      summary: Мои результаты против этого игрока
+      parameters:
+        - {name: id, in: path, required: true, schema: {$ref: '#/components/schemas/UUID'}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/Score'}}}}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Guest'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '429': {$ref: '#/components/responses/Limited'}
+        '500': {$ref: '#/components/responses/Internal'}
+  /v1/players/{id}/games:
+    get:
+      operationId: getProfileGames
+      summary: Видимая история
+      parameters:
+        - {name: cursor, in: query, schema: {type: string}}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 20}}
+        - {name: id, in: path, required: true, schema: {$ref: '#/components/schemas/UUID'}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/History'}}}}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Guest'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '429': {$ref: '#/components/responses/Limited'}
+        '500': {$ref: '#/components/responses/Internal'}
+  /v1/players/{id}/games/{game}/replay:
+    get:
+      operationId: getProfileReplay
+      summary: Повтор доступной завершённой партии
+      parameters:
+        - {name: id, in: path, required: true, schema: {$ref: '#/components/schemas/UUID'}}
+        - {$ref: '#/components/parameters/GameID'}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/Step'}}}}}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Guest'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '429': {$ref: '#/components/responses/Limited'}
+        '500': {$ref: '#/components/responses/Internal'}
 components:
   securitySchemes:
     SessionBearer:
@@ -238,7 +414,7 @@ components:
       description: Сессия или одноразовый код недействительны
       content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}
     Guest:
-      description: Нужна регистрация
+      description: Нужна регистрация или выбор ника
       content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}
     NotFound:
       description: Запись не найдена или нет доступа
@@ -258,6 +434,64 @@ components:
       description: Почтовый сервис недоступен
       content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}
   schemas:
+    Compatibility:
+      type: object
+      required: [platform, min_build, update_required]
+      properties:
+        platform: {type: string, enum: [ios, android]}
+        min_build: {type: integer, minimum: 1}
+        update_required: {type: boolean}
+    Contact:
+      allOf:
+        - {$ref: '#/components/schemas/Profile'}
+        - type: object
+          required: [relation]
+          properties:
+            relation: {type: string, enum: [friend, incoming, outgoing, blocked]}
+            status: {type: string, enum: [online, offline, searching, waiting, playing]}
+            invite_id: {$ref: '#/components/schemas/UUID'}
+            invite_from: {$ref: '#/components/schemas/UUID'}
+            expires_at: {type: string, format: date-time}
+    Privacy:
+      type: object
+      additionalProperties: false
+      required: [live, history]
+      properties:
+        live: {type: string, enum: [friends, all, nobody], default: friends}
+        history: {type: string, enum: [friends, all, nobody], default: friends}
+    Score:
+      type: object
+      required: [wins, losses, draws]
+      properties:
+        wins: {type: integer}
+        losses: {type: integer}
+        draws: {type: integer}
+    Viewers:
+      type: object
+      required: [viewers]
+      properties:
+        viewers: {type: integer, minimum: 0}
+    Watch:
+      type: object
+      required: [game, viewers, channel, token, expires_at]
+      properties:
+        game: {$ref: '#/components/schemas/Game'}
+        viewers: {type: integer}
+        channel: {type: string}
+        token: {type: string}
+        expires_at: {type: string, format: date-time}
+    SocialEvent:
+      type: object
+      required: [type, player_id, kind]
+      properties:
+        type: {type: string, enum: [social]}
+        kind: {type: string}
+        player_id: {$ref: '#/components/schemas/UUID'}
+    WatchEvent:
+      type: object
+      required: [type]
+      properties:
+        type: {type: string, enum: [watch]}
     UUID:
       type: string
       format: uuid
@@ -313,6 +547,7 @@ components:
           required: [guest]
           properties:
             guest: {type: boolean}
+            needs_name: {type: boolean, description: До выбора ника доступен только собственный профиль и выход}
     Session:
       type: object
       required: [token, expires_at, player]
@@ -350,6 +585,18 @@ components:
         - {$ref: '#/components/schemas/moveCommand'}
         - {$ref: '#/components/schemas/resignCommand'}
         - {$ref: '#/components/schemas/emotionCommand'}
+        - {$ref: '#/components/schemas/friend_requestCommand'}
+        - {$ref: '#/components/schemas/friend_acceptCommand'}
+        - {$ref: '#/components/schemas/friend_declineCommand'}
+        - {$ref: '#/components/schemas/friend_cancelCommand'}
+        - {$ref: '#/components/schemas/friend_removeCommand'}
+        - {$ref: '#/components/schemas/blockCommand'}
+        - {$ref: '#/components/schemas/unblockCommand'}
+        - {$ref: '#/components/schemas/rematchCommand'}
+        - {$ref: '#/components/schemas/inviteCommand'}
+        - {$ref: '#/components/schemas/accept_inviteCommand'}
+        - {$ref: '#/components/schemas/decline_inviteCommand'}
+        - {$ref: '#/components/schemas/cancel_inviteCommand'}
       discriminator:
         propertyName: type
         mapping:
@@ -363,6 +610,18 @@ components:
           move: '#/components/schemas/moveCommand'
           resign: '#/components/schemas/resignCommand'
           emotion: '#/components/schemas/emotionCommand'
+          friend_request: '#/components/schemas/friend_requestCommand'
+          friend_accept: '#/components/schemas/friend_acceptCommand'
+          friend_decline: '#/components/schemas/friend_declineCommand'
+          friend_cancel: '#/components/schemas/friend_cancelCommand'
+          friend_remove: '#/components/schemas/friend_removeCommand'
+          block: '#/components/schemas/blockCommand'
+          unblock: '#/components/schemas/unblockCommand'
+          rematch: '#/components/schemas/rematchCommand'
+          invite: '#/components/schemas/inviteCommand'
+          accept_invite: '#/components/schemas/accept_inviteCommand'
+          decline_invite: '#/components/schemas/decline_inviteCommand'
+          cancel_invite: '#/components/schemas/cancel_inviteCommand'
     queueCommand:
       type: object
       additionalProperties: false
@@ -449,6 +708,10 @@ components:
         emotion: {$ref: '#/components/schemas/Emotion'}
     Receipt:
       oneOf:
+        - type: object
+          required: [invite_id]
+          properties:
+            invite_id: {$ref: '#/components/schemas/UUID'}
         - {type: object, maxProperties: 0, additionalProperties: false}
         - type: object
           required: [game_id, version]
@@ -592,4 +855,104 @@ components:
       properties:
         error:
           type: string
-          enum: [invalid_request, invalid_action, unauthorized, registration_required, not_found, conflict, already_busy, state_changed, rate_limited, internal, email_unavailable]
+          enum: [invalid_request, invalid_action, unauthorized, name_required, registration_required, not_found, conflict, already_busy, state_changed, rate_limited, internal, email_unavailable]
+    friend_requestCommand:
+      type: object
+      additionalProperties: false
+      required: [id, type, player_id]
+      properties:
+        id: {$ref: '#/components/schemas/CommandID'}
+        type: {type: string, enum: [friend_request]}
+        player_id: {$ref: '#/components/schemas/UUID'}
+    friend_acceptCommand:
+      type: object
+      additionalProperties: false
+      required: [id, type, player_id]
+      properties:
+        id: {$ref: '#/components/schemas/CommandID'}
+        type: {type: string, enum: [friend_accept]}
+        player_id: {$ref: '#/components/schemas/UUID'}
+    friend_declineCommand:
+      type: object
+      additionalProperties: false
+      required: [id, type, player_id]
+      properties:
+        id: {$ref: '#/components/schemas/CommandID'}
+        type: {type: string, enum: [friend_decline]}
+        player_id: {$ref: '#/components/schemas/UUID'}
+    friend_cancelCommand:
+      type: object
+      additionalProperties: false
+      required: [id, type, player_id]
+      properties:
+        id: {$ref: '#/components/schemas/CommandID'}
+        type: {type: string, enum: [friend_cancel]}
+        player_id: {$ref: '#/components/schemas/UUID'}
+    friend_removeCommand:
+      type: object
+      additionalProperties: false
+      required: [id, type, player_id]
+      properties:
+        id: {$ref: '#/components/schemas/CommandID'}
+        type: {type: string, enum: [friend_remove]}
+        player_id: {$ref: '#/components/schemas/UUID'}
+    blockCommand:
+      type: object
+      additionalProperties: false
+      required: [id, type, player_id]
+      properties:
+        id: {$ref: '#/components/schemas/CommandID'}
+        type: {type: string, enum: [block]}
+        player_id: {$ref: '#/components/schemas/UUID'}
+    unblockCommand:
+      type: object
+      additionalProperties: false
+      required: [id, type, player_id]
+      properties:
+        id: {$ref: '#/components/schemas/CommandID'}
+        type: {type: string, enum: [unblock]}
+        player_id: {$ref: '#/components/schemas/UUID'}
+    rematchCommand:
+      type: object
+      additionalProperties: false
+      required: [id, type, player_id, game_id]
+      properties:
+        id: {$ref: '#/components/schemas/CommandID'}
+        type: {type: string, enum: [rematch]}
+        player_id: {$ref: '#/components/schemas/UUID'}
+        game_id: {$ref: '#/components/schemas/UUID'}
+    inviteCommand:
+      type: object
+      additionalProperties: false
+      required: [id, type, player_id]
+      properties:
+        id: {$ref: '#/components/schemas/CommandID'}
+        type: {type: string, enum: [invite]}
+        player_id: {$ref: '#/components/schemas/UUID'}
+    accept_inviteCommand:
+      type: object
+      additionalProperties: false
+      required: [id, type, player_id, invite_id]
+      properties:
+        id: {$ref: '#/components/schemas/CommandID'}
+        type: {type: string, enum: [accept_invite]}
+        player_id: {$ref: '#/components/schemas/UUID'}
+        invite_id: {$ref: '#/components/schemas/UUID'}
+    decline_inviteCommand:
+      type: object
+      additionalProperties: false
+      required: [id, type, player_id, invite_id]
+      properties:
+        id: {$ref: '#/components/schemas/CommandID'}
+        type: {type: string, enum: [decline_invite]}
+        player_id: {$ref: '#/components/schemas/UUID'}
+        invite_id: {$ref: '#/components/schemas/UUID'}
+    cancel_inviteCommand:
+      type: object
+      additionalProperties: false
+      required: [id, type, player_id, invite_id]
+      properties:
+        id: {$ref: '#/components/schemas/CommandID'}
+        type: {type: string, enum: [cancel_invite]}
+        player_id: {$ref: '#/components/schemas/UUID'}
+        invite_id: {$ref: '#/components/schemas/UUID'}

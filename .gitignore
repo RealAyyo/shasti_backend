@@ -1,6 +1,8 @@
 .idea/
 .env
 .env.*
+/secrets/
+*firebase-adminsdk*.json
 !.env.example
 /bin/
 /tmp/

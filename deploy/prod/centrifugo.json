@@ -15,6 +15,7 @@
   },
   "channel": {
     "namespaces": [
+      {"name": "watch"},
       {
         "name": "user",
         "history_size": 16,

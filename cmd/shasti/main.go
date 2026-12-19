@@ -14,6 +14,7 @@ import (
 	"github.com/RealAyyo/shasti_backend/internal/arena"
 	"github.com/RealAyyo/shasti_backend/internal/auth"
 	"github.com/RealAyyo/shasti_backend/internal/db"
+	"github.com/RealAyyo/shasti_backend/internal/push"
 	"github.com/RealAyyo/shasti_backend/internal/realtime"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -114,6 +115,16 @@ func run(parent context.Context) error {
 	}
 
 	ctx, cancel := context.WithCancel(parent)
+	defer cancel()
+	if path := os.Getenv("FCM_CREDENTIALS_FILE"); path != "" {
+		send, err := push.Firebase(ctx, path)
+		if err != nil {
+			return err
+		}
+		stopped := make(chan struct{})
+		go func() { defer close(stopped); push.Run(ctx, workers, send) }()
+		defer func() { cancel(); <-stopped }()
+	}
 	done := make(chan struct{})
 	go func() {
 		defer close(done)

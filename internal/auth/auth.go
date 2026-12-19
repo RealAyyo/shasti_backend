@@ -23,6 +23,7 @@ import (
 var Schema string
 
 var (
+	ErrNameRequired = errors.New("name_required")
 	ErrUnauthorized = errors.New("invalid or expired credentials")
 	errRateLimited  = errors.New("too many attempts")
 	errDelivery     = errors.New("email delivery failed")
@@ -52,7 +53,8 @@ type profile struct {
 
 type player struct {
 	profile
-	Guest bool `json:"guest"`
+	Guest     bool `json:"guest"`
+	NeedsName bool `json:"needs_name"`
 }
 
 type session struct {
@@ -86,16 +88,24 @@ func bearerHash(r *http.Request) ([]byte, error) {
 }
 
 func (s *Service) Authenticate(r *http.Request) (string, error) {
+	return s.authenticate(r, false)
+}
+
+func (s *Service) authenticate(r *http.Request, allowIncomplete bool) (string, error) {
 	hash, err := bearerHash(r)
 	if err != nil {
 		return "", err
 	}
 	var id string
+	var needsName bool
 	err = s.pool.QueryRow(r.Context(), `
-		SELECT p.id FROM sessions s JOIN players p ON p.id=s.player_id
-		WHERE s.token_hash=$1 AND s.expires_at>statement_timestamp() AND NOT p.is_bot`, hash).Scan(&id)
+		SELECT p.id,p.needs_name FROM sessions s JOIN players p ON p.id=s.player_id
+		WHERE s.token_hash=$1 AND s.expires_at>statement_timestamp() AND NOT p.is_bot`, hash).Scan(&id, &needsName)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return "", ErrUnauthorized
+	}
+	if err == nil && needsName && !allowIncomplete {
+		return "", ErrNameRequired
 	}
 	return id, err
 }
@@ -201,12 +211,13 @@ func account(ctx context.Context, tx pgx.Tx, email, name string, guestHash []byt
 		return p, err
 	}
 
+	needsName := name == ""
 	if guestHash == nil {
 		if name == "" {
 			name = "Player_" + rand.Text()[:12]
 		}
 		return scanPlayer(tx.QueryRow(ctx, `
-			INSERT INTO players (email,name) VALUES ($1,$2) RETURNING `+playerFields, email, name))
+			INSERT INTO players (email,name,needs_name) VALUES ($1,$2,$3) RETURNING `+playerFields, email, name, needsName))
 	}
 
 	p, err = scanPlayer(tx.QueryRow(ctx, `
@@ -214,9 +225,9 @@ func account(ctx context.Context, tx pgx.Tx, email, name string, guestHash []byt
 			DELETE FROM sessions WHERE token_hash=$1 AND expires_at>clock_timestamp()
 			RETURNING player_id
 		)
-		UPDATE players SET email=$2,name=coalesce(nullif($3,''),name)
+		UPDATE players SET email=$2,name=coalesce(nullif($3,''),name),needs_name=$4
 		WHERE id IN (SELECT player_id FROM old) AND email IS NULL AND NOT is_bot
-		RETURNING `+playerFields, guestHash, email, name))
+		RETURNING `+playerFields, guestHash, email, name, needsName))
 	if errors.Is(err, pgx.ErrNoRows) {
 		return player{}, ErrUnauthorized
 	}
@@ -231,10 +242,10 @@ func issue(ctx context.Context, tx pgx.Tx, p player) (session, error) {
 	return value, err
 }
 
-const playerFields = "id,name,rating,wins,losses,email IS NULL"
+const playerFields = "id,name,rating,wins,losses,email IS NULL,needs_name"
 
 func scanPlayer(row pgx.Row) (player, error) {
 	var p player
-	err := row.Scan(&p.ID, &p.Name, &p.Rating, &p.Wins, &p.Losses, &p.Guest)
+	err := row.Scan(&p.ID, &p.Name, &p.Rating, &p.Wins, &p.Losses, &p.Guest, &p.NeedsName)
 	return p, err
 }

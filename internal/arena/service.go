@@ -32,21 +32,24 @@ type Service struct{ pool *pgxpool.Pool }
 func New(pool *pgxpool.Pool) *Service { return &Service{pool: pool} }
 
 type Command struct {
-	ID      string `json:"id"`
-	Type    string `json:"type"`
-	GameID  string `json:"game_id,omitempty"`
-	Version int    `json:"version,omitempty"`
-	Rated   bool   `json:"rated,omitempty"`
-	Code    string `json:"code,omitempty"`
-	From    string `json:"from,omitempty"`
-	To      string `json:"to,omitempty"`
-	Emotion string `json:"emotion,omitempty"`
+	PlayerID string `json:"player_id,omitempty"`
+	InviteID string `json:"invite_id,omitempty"`
+	ID       string `json:"id"`
+	Type     string `json:"type"`
+	GameID   string `json:"game_id,omitempty"`
+	Version  int    `json:"version,omitempty"`
+	Rated    bool   `json:"rated,omitempty"`
+	Code     string `json:"code,omitempty"`
+	From     string `json:"from,omitempty"`
+	To       string `json:"to,omitempty"`
+	Emotion  string `json:"emotion,omitempty"`
 }
 
 type Receipt struct {
-	GameID  string `json:"game_id,omitempty"`
-	Version int    `json:"version,omitempty"`
-	Code    string `json:"code,omitempty"`
+	InviteID string `json:"invite_id,omitempty"`
+	GameID   string `json:"game_id,omitempty"`
+	Version  int    `json:"version,omitempty"`
+	Code     string `json:"code,omitempty"`
 }
 
 // READ COMMITTED: commands serialize on the game, then its seats in UUID order.
@@ -111,6 +114,12 @@ func (s *Service) Do(ctx context.Context, actor string, c Command) (Receipt, err
 }
 
 func execute(ctx context.Context, tx pgx.Tx, actor string, c Command) (Receipt, error) {
+	if c.Social() {
+		return socialCommand(ctx, tx, actor, c)
+	}
+	if c.PlayerID != "" || c.InviteID != "" {
+		return Receipt{}, ErrInvalid
+	}
 	switch c.Type {
 	case "queue":
 		return Receipt{}, enqueue(ctx, tx, actor, c.Rated)

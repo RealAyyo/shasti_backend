@@ -34,7 +34,7 @@ func (s *Service) Flush(ctx context.Context, p Publisher) (int, error) {
  select id from outbox where available_at<=now() order by available_at,id limit $1 for update skip locked
  ), claimed as (
  update outbox o set available_at=now()+interval '5 seconds' from picked
- where o.id=picked.id returning o.id,o.player_id,o.payload
+ where o.id=picked.id returning o.id,o.player_id,o.payload,coalesce(o.watch_id::text,'')
  ) select * from claimed order by id`, batchSize)
 	if err != nil {
 		return 0, err
@@ -45,7 +45,7 @@ func (s *Service) Flush(ctx context.Context, p Publisher) (int, error) {
 	for rows.Next() {
 		var id int64
 		var e realtime.Event
-		if err := rows.Scan(&id, &e.PlayerID, &e.Data); err != nil {
+		if err := rows.Scan(&id, &e.PlayerID, &e.Data, &e.WatchID); err != nil {
 			return 0, err
 		}
 		ids = append(ids, id)
@@ -88,7 +88,7 @@ func (s *Service) due(ctx context.Context) error {
 }
 
 func (s *Service) cleanup(ctx context.Context) error {
-	_, err := s.pool.Exec(ctx, `delete from sessions where expires_at<now();
+	_, err := s.pool.Exec(ctx, `delete from idle_presence where until_at<now(); delete from sessions where expires_at<now();
  delete from email_codes where expires_at<now();
  delete from receipts where created_at<now()-interval '7 days'`)
 	return err
@@ -115,6 +115,10 @@ func (s *Service) Run(ctx context.Context, p Publisher) {
 	loop("timers", 200*time.Millisecond, s.due)
 	loop("queue", 250*time.Millisecond, s.Pair)
 	loop("cleanup", time.Hour, s.cleanup)
+	loop("social expiry", time.Minute, func(ctx context.Context) error {
+		_, err := s.pool.Exec(ctx, `delete from spectators where expires_at<now();delete from invitations where expires_at<now()`)
+		return err
+	})
 	for range 2 {
 		loop("publish", 30*time.Millisecond, func(ctx context.Context) error {
 			for {

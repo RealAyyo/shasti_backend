@@ -23,7 +23,7 @@ integration: env
 load: env
 	sh deploy/local.sh load
 
-PROD = docker compose -p shasti_prod --env-file .env.prod -f compose.prod.yaml
+PROD = docker compose -p shasti_prod --env-file .env.prod -f compose.prod.yaml $(if $(wildcard secrets/firebase.json),-f compose.fcm.yaml)
 
 .PHONY: prod-env prod-check prod-up prod-ps prod-logs prod-backup prod-test
 

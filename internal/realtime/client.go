@@ -19,6 +19,7 @@ import (
 const TokenTTL = 5 * time.Minute
 
 type Event struct {
+	WatchID  string
 	PlayerID string
 	Data     json.RawMessage
 }
@@ -71,6 +72,14 @@ func (c *Client) Token(playerID string, now time.Time) (string, error) {
 	return jwt.NewWithClaims(jwt.SigningMethodHS256, claims).SignedString(c.secret)
 }
 
+func (c *Client) WatchToken(playerID, gameID string, now time.Time) (string, error) {
+	if !playerUUID.MatchString(playerID) || !playerUUID.MatchString(gameID) || len(c.secret) < 32 {
+		return "", errors.New("invalid subscription parameters")
+	}
+	claims := jwt.MapClaims{"sub": playerID, "channel": "watch:" + gameID, "iat": now.Unix(), "exp": now.Add(time.Minute).Unix()}
+	return jwt.NewWithClaims(jwt.SigningMethodHS256, claims).SignedString(c.secret)
+}
+
 type publication struct {
 	Channel string          `json:"channel"`
 	Data    json.RawMessage `json:"data"`
@@ -92,6 +101,12 @@ func (c *Client) Publish(ctx context.Context, events []Event) error {
 		name, err := channel(event.PlayerID)
 		if err != nil {
 			return fmt.Errorf("event %d: %w", i, err)
+		}
+		if event.WatchID != "" {
+			if !playerUUID.MatchString(event.WatchID) {
+				return errors.New("invalid watch channel")
+			}
+			name = "watch:" + event.WatchID
 		}
 		commands[i].Publish = publication{Channel: name, Data: event.Data}
 	}

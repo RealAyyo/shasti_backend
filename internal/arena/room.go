@@ -34,6 +34,9 @@ func (g *View) join(ctx context.Context, tx pgx.Tx, actor string) (Receipt, erro
 	if g.Black.ID != "" || actor == g.White.ID || g.expired() {
 		return Receipt{}, ErrConflict
 	}
+	if err := allowedPair(ctx, tx, actor, g.White.ID); err != nil {
+		return Receipt{}, err
+	}
 	if err := seat(ctx, tx, actor, g.ID); err != nil {
 		return Receipt{}, err
 	}
@@ -107,7 +110,11 @@ func (s *Service) Presence(ctx context.Context, id string, online bool) error {
 	var gameID string
 	err = s.pool.QueryRow(ctx, "select game_id from seats where player_id=$1 and ready", id).Scan(&gameID)
 	if err == pgx.ErrNoRows {
-		return nil
+		_, err = s.pool.Exec(ctx, `insert into idle_presence(player_id,until_at)
+ select id,now()+case when $2 then interval '15 seconds' else interval '0 seconds' end
+ from players where id=$1 and email is not null
+ on conflict(player_id) do update set until_at=excluded.until_at`, id, online)
+		return err
 	}
 	if err != nil {
 		return err

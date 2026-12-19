@@ -15,6 +15,9 @@ import (
 //go:embed games.sql
 var games string
 
+//go:embed social.sql
+var social string
+
 func Migrate(ctx context.Context, pool *pgxpool.Pool) error {
 	// READ COMMITTED refreshes the ledger after the transaction-scoped migration lock.
 	return pgx.BeginTxFunc(ctx, pool, pgx.TxOptions{IsoLevel: pgx.ReadCommitted}, func(tx pgx.Tx) error {
@@ -27,7 +30,7 @@ func Migrate(ctx context.Context, pool *pgxpool.Pool) error {
 		if _, err := tx.Exec(ctx, "create table if not exists schema_versions(version int primary key, digest bytea not null)"); err != nil {
 			return err
 		}
-		for i, sql := range []string{auth.Schema, games} {
+		for i, sql := range []string{auth.Schema, games, social} {
 			digest := sha256.Sum256([]byte(sql))
 			var same bool
 			err := tx.QueryRow(ctx, "select digest=$2 from schema_versions where version=$1", i+1, digest[:]).Scan(&same)

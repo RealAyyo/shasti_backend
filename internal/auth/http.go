@@ -27,6 +27,8 @@ func (s *Service) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /v1/auth/verify", s.exchange)
 	mux.HandleFunc("POST /v1/auth/logout", s.logout)
 	mux.HandleFunc("GET /v1/me", s.me)
+	mux.HandleFunc("PUT /v1/me/device", s.device)
+	mux.HandleFunc("DELETE /v1/me/device", s.device)
 	mux.HandleFunc("PATCH /v1/me", s.rename)
 	mux.HandleFunc("GET /v1/players/{id}", s.public)
 }
@@ -116,7 +118,7 @@ func (s *Service) me(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Service) rename(w http.ResponseWriter, r *http.Request) {
-	id, err := s.Authenticate(r)
+	id, err := s.authenticate(r, true)
 	if err != nil {
 		reply(w, nil, err)
 		return
@@ -132,7 +134,7 @@ func (s *Service) rename(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	p, err := scanPlayer(s.pool.QueryRow(r.Context(), `
-		UPDATE players SET name=$2 WHERE id=$1 AND email IS NOT NULL AND NOT is_bot
+		UPDATE players SET name=$2,needs_name=false WHERE id=$1 AND email IS NOT NULL AND NOT is_bot
 		RETURNING `+playerFields, id, data.Name))
 	if errors.Is(err, pgx.ErrNoRows) {
 		write(w, http.StatusForbidden, map[string]string{"error": "registration_required"})
@@ -142,7 +144,8 @@ func (s *Service) rename(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Service) public(w http.ResponseWriter, r *http.Request) {
-	if _, err := s.Authenticate(r); err != nil {
+	actor, err := s.Authenticate(r)
+	if err != nil {
 		reply(w, nil, err)
 		return
 	}
@@ -151,7 +154,7 @@ func (s *Service) public(w http.ResponseWriter, r *http.Request) {
 		reply(w, nil, errInvalid)
 		return
 	}
-	p, err := scanPlayer(s.pool.QueryRow(r.Context(), "SELECT "+playerFields+" FROM players WHERE id=$1", id))
+	p, err := scanPlayer(s.pool.QueryRow(r.Context(), "SELECT "+playerFields+" FROM players WHERE id=$1 AND NOT needs_name AND NOT is_blocked($1,$2)", id, actor))
 	reply(w, p.profile, err)
 }
 
@@ -173,6 +176,8 @@ func reply(w http.ResponseWriter, data any, err error) {
 	status, key := http.StatusInternalServerError, "internal"
 	var pgErr *pgconn.PgError
 	switch {
+	case errors.Is(err, ErrNameRequired):
+		status, key = http.StatusForbidden, ErrNameRequired.Error()
 	case errors.Is(err, ErrUnauthorized):
 		status, key = http.StatusUnauthorized, "unauthorized"
 	case errors.Is(err, errInvalid):

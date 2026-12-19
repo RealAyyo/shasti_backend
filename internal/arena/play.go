@@ -82,6 +82,11 @@ func (g *View) save(ctx context.Context, tx pgx.Tx, kind string) (Receipt, error
 	if g.Status == "canceled" || g.Status == "finished" {
 		batch.Queue("delete from seats where game_id=$1", g.ID)
 	}
+	if g.State != nil {
+		batch.Queue(`insert into outbox(player_id,watch_id,payload)
+ select $1,$2,'{"type":"watch"}'::jsonb where exists
+ (select from spectators where game_id=$2 and expires_at>now())`, g.White.ID, g.ID)
+	}
 	g.publish(&batch, map[string]any{"type": "game", "game": g})
 	return g.receipt(), tx.SendBatch(ctx, &batch).Close()
 }

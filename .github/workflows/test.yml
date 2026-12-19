@@ -35,7 +35,7 @@ jobs:
         run: |
           {
             echo "BEGIN; SET LOCAL lock_timeout='3s'; SET LOCAL statement_timeout='30s';"
-            cat internal/auth/schema.sql internal/db/games.sql
+            cat internal/auth/schema.sql internal/db/games.sql internal/db/social.sql
             echo "COMMIT;"
           } > "$RUNNER_TEMP/schema.sql"
           # Ratings, game versions and OTP budgets have small bounded ranges.

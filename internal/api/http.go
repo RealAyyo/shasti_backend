@@ -23,6 +23,7 @@ type endpoint func(*http.Request, string) (any, error)
 func Handler(pool *pgxpool.Pool, users *auth.Service, svc *arena.Service, rt *realtime.Client) http.Handler {
 	mux := http.NewServeMux()
 	users.RegisterRoutes(mux)
+	mux.HandleFunc("GET /v1/version", version)
 	mux.HandleFunc("GET /health", func(w http.ResponseWriter, r *http.Request) {
 		ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
 		defer cancel()
@@ -42,11 +43,15 @@ func Handler(pool *pgxpool.Pool, users *auth.Service, svc *arena.Service, rt *re
 			respond(w, result, err)
 		})
 	}
-	var joins limit.Window
+	socialRoutes(route, svc, rt)
+	var joins, social limit.Window
 	route("POST /v1/actions", func(r *http.Request, id string) (any, error) {
 		var c arena.Command
 		if !decode(r, &c) {
 			return nil, arena.ErrInvalid
+		}
+		if c.Social() && !social.Allow(id, 30) {
+			return nil, arena.ErrLimited
 		}
 		if c.Type == "join_room" && !joins.Allow(id, 10) {
 			return nil, arena.ErrLimited
@@ -101,7 +106,7 @@ func respond(w http.ResponseWriter, data any, err error) {
 		case errors.Is(err, auth.ErrUnauthorized):
 			status = http.StatusUnauthorized
 			err = errors.New("unauthorized")
-		case errors.Is(err, arena.ErrGuest):
+		case errors.Is(err, arena.ErrGuest), errors.Is(err, auth.ErrNameRequired):
 			status = http.StatusForbidden
 		case errors.Is(err, arena.ErrMissing):
 			status = http.StatusNotFound

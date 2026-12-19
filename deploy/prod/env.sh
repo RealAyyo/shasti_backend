@@ -25,6 +25,8 @@ PROD_NET_PREFIX=172.29.231
 
 # Native mobile clients normally omit Origin. Set exact HTTPS origins if needed.
 PROD_ALLOWED_ORIGINS=
+MIN_BUILD_IOS=1
+MIN_BUILD_ANDROID=1
 
 # Set these only after enabling SMTP with a valid TLS certificate.
 PROD_SMTP_ADDR=

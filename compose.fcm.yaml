@@ -1,0 +1,6 @@
+services:
+  api:
+    environment:
+      FCM_CREDENTIALS_FILE: /run/secrets/firebase.json
+    volumes:
+      - ./secrets/firebase.json:/run/secrets/firebase.json:ro

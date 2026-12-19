@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"math/rand/v2"
+	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -27,6 +28,7 @@ type ticket struct {
 	Rating       int
 	Rated        bool
 	Since, After time.Time
+	Blocked      []string
 }
 
 func fits(a, b int, since, now time.Time) bool {
@@ -43,7 +45,8 @@ func fits(a, b int, since, now time.Time) bool {
 // Always match the earliest compatible pair first. Only unmatched tickets
 // are eligible for a fallback. The oldest of the two sets the rating range.
 func (s *Service) Pair(ctx context.Context) error {
-	rows, err := s.pool.Query(ctx, `select s.player_id,p.rating,s.rated,s.entered_at,s.bot_after
+	rows, err := s.pool.Query(ctx, `select s.player_id,p.rating,s.rated,s.entered_at,s.bot_after,
+ array(select target::text from blocks where actor=s.player_id union all select actor::text from blocks where target=s.player_id)
  from seats s join players p on p.id=s.player_id where s.game_id is null and s.online_until>now()
  order by s.entered_at,s.player_id`)
 	if err != nil {
@@ -63,7 +66,7 @@ func (s *Service) Pair(ctx context.Context) error {
 		partner := -1
 		for j := i + 1; j < len(queue); j++ {
 			b := queue[j]
-			if b.ID != "" && a.Rated == b.Rated && fits(a.Rating, b.Rating, a.Since, now) {
+			if b.ID != "" && a.Rated == b.Rated && !slices.Contains(a.Blocked, b.ID) && fits(a.Rating, b.Rating, a.Since, now) {
 				partner = j
 				break
 			}
@@ -105,6 +108,12 @@ func (s *Service) match(ctx context.Context, a, b ticket) error {
 		if second.ID == "" {
 			q, err = findBot(ctx, tx, p.Rating)
 		} else {
+			if err := allowedPair(ctx, tx, first.ID, second.ID); err != nil {
+				if errors.Is(err, ErrMissing) {
+					return nil
+				}
+				return err
+			}
 			q, err = claim(ctx, tx, second)
 		}
 		if errors.Is(err, pgx.ErrNoRows) {
