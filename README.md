@@ -2,7 +2,7 @@
 
 Go 1.27.5, PostgreSQL 16 и Centrifugo 6.10.6. Бэкенд для iOS и Android управляет игровыми правилами, подбором, таймерами, рейтингом и историей. Команды проходят через HTTP. Обновления доставляются в личный канал игрока по WebSocket.
 
-[Контракт мобильного приложения](docs/mobile.md) · [Проверка правил и нагрузки](docs/verification.md)
+[Подключение iOS и Android](docs/mobile.md) · [OpenAPI](docs/openapi.yaml) · [Примеры HTTP и WebSocket в JSON](docs/examples/mobile-game.json) · [Проверка правил и нагрузки](docs/verification.md)
 
 ## Сервер с nginx, 2 vCPU и 4 ГБ
 

@@ -1,0 +1,595 @@
+openapi: 3.0.3
+info:
+  title: SHASTI
+  version: 1.0.0
+  description: |
+    Команды и снимки передаются по HTTP. Токен сессии действует 30 дней.
+    Время в RFC 3339. Используйте UUID в нижнем регистре.
+    Для Centrifugo получите отдельный JWT через POST /v1/realtime/token.
+    WebSocket в production — wss://shasti.ru/connection/websocket,
+    локально — ws://127.0.0.1:18000/connection/websocket.
+    JWT автоматически подписывает соединение на user:<player.id>.
+    Поле push.pub.data содержит GameEvent или EmotionEvent.
+    Сверяйте снимки по game.id и game.version. Для эмоций используйте game_id, player_id и id.
+    После переподключения отправьте presence и перечитайте /v1/current.
+servers:
+  - url: https://shasti.ru
+    description: Основной сервер
+  - url: http://127.0.0.1:18080
+    description: Локальный Compose
+security:
+  - SessionBearer: []
+paths:
+  /v1/auth/guest:
+    post:
+      operationId: createGuest
+      summary: Создать нового гостя
+      security: []
+      responses:
+        '200': {description: 'Успешно', content: {application/json: {schema: {$ref: '#/components/schemas/Session'}}}}
+        '429': {$ref: '#/components/responses/Limited'}
+        '500': {$ref: '#/components/responses/Internal'}
+  /v1/auth/request-code:
+    post:
+      operationId: requestCode
+      summary: Отправить шестизначный код на почту
+      description: Повторная отправка через минуту. Код действует 10 минут, доступно пять попыток.
+      security: []
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/EmailRequest'}}}}
+      responses:
+        '200': {description: 'Успешно', content: {application/json: {schema: {$ref: '#/components/schemas/Challenge'}}}}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '429': {$ref: '#/components/responses/Limited'}
+        '500': {$ref: '#/components/responses/Internal'}
+        '503': {$ref: '#/components/responses/Mail'}
+  /v1/auth/verify:
+    post:
+      operationId: verifyCode
+      summary: Войти, зарегистрироваться или привязать гостя
+      description: Для привязки нового email передайте гостевую сессию. При существующем email выполняется вход в соответствующий аккаунт.
+      security:
+        - {}
+        - SessionBearer: []
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/Verification'}}}}
+      responses:
+        '200': {description: 'Успешно', content: {application/json: {schema: {$ref: '#/components/schemas/Session'}}}}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '429': {$ref: '#/components/responses/Limited'}
+        '500': {$ref: '#/components/responses/Internal'}
+  /v1/auth/logout:
+    post:
+      operationId: logout
+      summary: Отозвать текущую сессию
+      responses:
+        '204': {description: Сессия закрыта}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '429': {$ref: '#/components/responses/Limited'}
+        '500': {$ref: '#/components/responses/Internal'}
+  /v1/me:
+    get:
+      operationId: getMe
+      summary: Получить собственный профиль
+      responses:
+        '200': {description: 'Успешно', content: {application/json: {schema: {$ref: '#/components/schemas/Self'}}}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '429': {$ref: '#/components/responses/Limited'}
+        '500': {$ref: '#/components/responses/Internal'}
+    patch:
+      operationId: renameMe
+      summary: Изменить имя зарегистрированного игрока
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/Rename'}}}}
+      responses:
+        '200': {description: 'Успешно', content: {application/json: {schema: {$ref: '#/components/schemas/Self'}}}}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Guest'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '429': {$ref: '#/components/responses/Limited'}
+        '500': {$ref: '#/components/responses/Internal'}
+  /v1/players/{id}:
+    get:
+      operationId: getPlayer
+      summary: Получить публичный профиль игрока
+      parameters:
+        - {name: id, in: path, required: true, schema: {$ref: '#/components/schemas/UUID'}}
+      responses:
+        '200': {description: 'Успешно', content: {application/json: {schema: {$ref: '#/components/schemas/Profile'}}}}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '429': {$ref: '#/components/responses/Limited'}
+        '500': {$ref: '#/components/responses/Internal'}
+  /v1/realtime/token:
+    post:
+      operationId: issueConnectionToken
+      summary: Получить или обновить JWT подключения Centrifugo на пять минут
+      responses:
+        '200': {description: 'Успешно', content: {application/json: {schema: {$ref: '#/components/schemas/ConnectionToken'}}}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '429': {$ref: '#/components/responses/Limited'}
+        '500': {$ref: '#/components/responses/Internal'}
+  /v1/presence:
+    post:
+      operationId: setPresence
+      summary: Обновить присутствие игрока
+      description: При поиске, в комнате и игре отправляйте true каждые 8 секунд. Присутствие длится 15 секунд. После отключения есть 60 секунд на возврат.
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/Presence'}}}}
+      responses:
+        '204': {description: Сигнал обработан}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '429': {$ref: '#/components/responses/Limited'}
+        '500': {$ref: '#/components/responses/Internal'}
+  /v1/current:
+    get:
+      operationId: getCurrent
+      summary: Восстановить очередь, комнату или партию
+      responses:
+        '200': {description: 'Успешно', content: {application/json: {schema: {$ref: '#/components/schemas/Current'}}}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '429': {$ref: '#/components/responses/Limited'}
+        '500': {$ref: '#/components/responses/Internal'}
+  /v1/actions:
+    post:
+      operationId: sendAction
+      summary: Отправить команду подбора, комнаты или партии
+      description: |
+        Новое действие получает уникальный id. При сетевой ошибке повторите исходную команду с тем же id.
+        Для roll, move и resign передавайте последнюю версию снимка.
+        Команды queue и cancel_queue возвращают пустой объект. Создание комнаты возвращает восьмизначный код.
+        Для join_room доступно 10 попыток в минуту. Эмоцию можно отправить раз в две секунды.
+        В рейтинговой очереди могут участвовать серверные соперники.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Action'}
+            examples:
+              guest_queue:
+                value: {"id":"caeaee4f-d834-4f07-8992-61bdbdeb64ab","type":"queue","rated":false}
+              queue:
+                value: {"id":"f94c9b9d-4c5a-4b6c-883d-e4e1862c1601","type":"queue","rated":true}
+              cancel_queue:
+                value: {"id":"f94c9b9d-4c5a-4b6c-883d-e4e1862c1602","type":"cancel_queue"}
+              create_room:
+                value: {"id":"f94c9b9d-4c5a-4b6c-883d-e4e1862c1603","type":"create_room"}
+              join_room:
+                value: {"id":"f94c9b9d-4c5a-4b6c-883d-e4e1862c1604","type":"join_room","code":"00123456"}
+              ready:
+                value: {"id":"f94c9b9d-4c5a-4b6c-883d-e4e1862c1605","type":"ready","game_id":"14ac1a65-bef8-4dcf-80b8-209defaeacc9"}
+              cancel_room:
+                value: {"id":"f94c9b9d-4c5a-4b6c-883d-e4e1862c1606","type":"cancel_room","game_id":"14ac1a65-bef8-4dcf-80b8-209defaeacc9"}
+              roll:
+                value: {"id":"f94c9b9d-4c5a-4b6c-883d-e4e1862c1607","type":"roll","game_id":"14ac1a65-bef8-4dcf-80b8-209defaeacc9","version":4}
+              move:
+                value: {"id":"f94c9b9d-4c5a-4b6c-883d-e4e1862c1608","type":"move","game_id":"14ac1a65-bef8-4dcf-80b8-209defaeacc9","version":5,"from":"A1","to":"B2"}
+              resign:
+                value: {"id":"f94c9b9d-4c5a-4b6c-883d-e4e1862c1609","type":"resign","game_id":"14ac1a65-bef8-4dcf-80b8-209defaeacc9","version":6}
+              emotion:
+                value: {"id":"f94c9b9d-4c5a-4b6c-883d-e4e1862c1610","type":"emotion","game_id":"14ac1a65-bef8-4dcf-80b8-209defaeacc9","emotion":"wave"}
+              spawn:
+                value: {"id":"f94c9b9d-4c5a-4b6c-883d-e4e1862c1611","type":"move","game_id":"14ac1a65-bef8-4dcf-80b8-209defaeacc9","version":5,"from":"","to":"G1"}
+      responses:
+        '200': {description: 'Квитанция команды', content: {application/json: {schema: {$ref: '#/components/schemas/Receipt'}}}}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Guest'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '429': {$ref: '#/components/responses/Limited'}
+        '500': {$ref: '#/components/responses/Internal'}
+  /v1/games:
+    get:
+      operationId: listGames
+      summary: Получить завершённые партии от новых к старым
+      parameters:
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 20}}
+        - {name: cursor, in: query, description: Значение next предыдущей страницы, schema: {type: string}}
+      responses:
+        '200': {description: 'Успешно', content: {application/json: {schema: {$ref: '#/components/schemas/History'}}}}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '429': {$ref: '#/components/responses/Limited'}
+        '500': {$ref: '#/components/responses/Internal'}
+  /v1/games/{game}:
+    get:
+      operationId: getGame
+      summary: Получить полный снимок своей партии или комнаты
+      parameters:
+        - {$ref: '#/components/parameters/GameID'}
+      responses:
+        '200': {description: 'Успешно', content: {application/json: {schema: {$ref: '#/components/schemas/Game'}}}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '429': {$ref: '#/components/responses/Limited'}
+        '500': {$ref: '#/components/responses/Internal'}
+  /v1/games/{game}/replay:
+    get:
+      operationId: getReplay
+      summary: Получить снимки после действий в порядке возрастания версии
+      parameters:
+        - {$ref: '#/components/parameters/GameID'}
+      responses:
+        '200':
+          description: Журнал со старта партии без эмоций
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: '#/components/schemas/Step'}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '429': {$ref: '#/components/responses/Limited'}
+        '500': {$ref: '#/components/responses/Internal'}
+components:
+  securitySchemes:
+    SessionBearer:
+      type: http
+      scheme: bearer
+      bearerFormat: opaque
+      description: Токен сессии из ответа guest или verify.
+  parameters:
+    GameID: {name: game, in: path, required: true, schema: {$ref: '#/components/schemas/UUID'}}
+  responses:
+    BadRequest:
+      description: Некорректное тело запроса, данные команды или параметры страницы
+      content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}
+    Unauthorized:
+      description: Сессия или одноразовый код недействительны
+      content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}
+    Guest:
+      description: Нужна регистрация
+      content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}
+    NotFound:
+      description: Запись не найдена или нет доступа
+      content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}
+    Conflict:
+      description: Имя занято, игрок уже занят или состояние изменилось
+      content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}
+    Limited:
+      description: Превышен лимит обращений
+      headers:
+        Retry-After: {description: 'При наличии — время ожидания в секундах', schema: {type: integer, minimum: 0}}
+      content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}
+    Internal:
+      description: Внутренняя ошибка
+      content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}
+    Mail:
+      description: Почтовый сервис недоступен
+      content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}
+  schemas:
+    UUID:
+      type: string
+      format: uuid
+      pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+    Secret:
+      type: string
+      pattern: '^[a-zA-Z0-9_-]{43}$'
+    Name:
+      type: string
+      minLength: 3
+      maxLength: 24
+      description: Буквы и цифры Unicode, дефис или подчёркивание.
+      example: Anna_42
+    EmailRequest:
+      type: object
+      required: [email]
+      additionalProperties: false
+      properties:
+        email: {type: string, format: email, maxLength: 254, example: anna@example.com}
+    Challenge:
+      type: object
+      required: [challenge, expires_at]
+      properties:
+        challenge: {$ref: '#/components/schemas/Secret'}
+        expires_at: {type: string, format: date-time}
+    Verification:
+      type: object
+      required: [challenge, code]
+      additionalProperties: false
+      properties:
+        challenge: {$ref: '#/components/schemas/Secret'}
+        code: {type: string, pattern: '^[0-9]{6}$', example: '012345'}
+        name: {$ref: '#/components/schemas/Name'}
+    Rename:
+      type: object
+      required: [name]
+      additionalProperties: false
+      properties:
+        name: {$ref: '#/components/schemas/Name'}
+    Profile:
+      type: object
+      required: [id, name, rating, wins, losses]
+      properties:
+        id: {$ref: '#/components/schemas/UUID'}
+        name: {$ref: '#/components/schemas/Name'}
+        rating: {type: integer, minimum: 0}
+        wins: {type: integer, minimum: 0}
+        losses: {type: integer, minimum: 0}
+    Self:
+      allOf:
+        - {$ref: '#/components/schemas/Profile'}
+        - type: object
+          required: [guest]
+          properties:
+            guest: {type: boolean}
+    Session:
+      type: object
+      required: [token, expires_at, player]
+      properties:
+        token: {$ref: '#/components/schemas/Secret'}
+        expires_at: {type: string, format: date-time}
+        player: {$ref: '#/components/schemas/Self'}
+    ConnectionToken:
+      type: object
+      required: [token, expires_at]
+      properties:
+        token: {type: string, description: JWT для Centrifugo}
+        expires_at: {type: string, format: date-time}
+    Presence:
+      type: object
+      additionalProperties: false
+      required: [online]
+      properties:
+        online: {type: boolean, example: true}
+    CommandID: {type: string, pattern: '^[a-zA-Z0-9_-]{16,64}$'}
+    Version: {type: integer, minimum: 1}
+    RoomCode: {type: string, pattern: '^[0-9]{8}$', example: '00123456'}
+    Square: {type: string, pattern: '^[A-H][1-8]$'}
+    From: {type: string, pattern: '^([A-H][1-8])?$', description: Пустая строка для подкрепления}
+    Emotion: {type: string, enum: [smile, wave, wow, laugh, heart, think, clap, gg]}
+    Action:
+      oneOf:
+        - {$ref: '#/components/schemas/queueCommand'}
+        - {$ref: '#/components/schemas/cancel_queueCommand'}
+        - {$ref: '#/components/schemas/create_roomCommand'}
+        - {$ref: '#/components/schemas/join_roomCommand'}
+        - {$ref: '#/components/schemas/readyCommand'}
+        - {$ref: '#/components/schemas/cancel_roomCommand'}
+        - {$ref: '#/components/schemas/rollCommand'}
+        - {$ref: '#/components/schemas/moveCommand'}
+        - {$ref: '#/components/schemas/resignCommand'}
+        - {$ref: '#/components/schemas/emotionCommand'}
+      discriminator:
+        propertyName: type
+        mapping:
+          queue: '#/components/schemas/queueCommand'
+          cancel_queue: '#/components/schemas/cancel_queueCommand'
+          create_room: '#/components/schemas/create_roomCommand'
+          join_room: '#/components/schemas/join_roomCommand'
+          ready: '#/components/schemas/readyCommand'
+          cancel_room: '#/components/schemas/cancel_roomCommand'
+          roll: '#/components/schemas/rollCommand'
+          move: '#/components/schemas/moveCommand'
+          resign: '#/components/schemas/resignCommand'
+          emotion: '#/components/schemas/emotionCommand'
+    queueCommand:
+      type: object
+      additionalProperties: false
+      required: [id, type]
+      properties:
+        id: {$ref: '#/components/schemas/CommandID'}
+        type: {type: string, enum: [queue]}
+        rated: {type: boolean, default: false}
+    cancel_queueCommand:
+      type: object
+      additionalProperties: false
+      required: [id, type]
+      properties:
+        id: {$ref: '#/components/schemas/CommandID'}
+        type: {type: string, enum: [cancel_queue]}
+    create_roomCommand:
+      type: object
+      additionalProperties: false
+      required: [id, type]
+      properties:
+        id: {$ref: '#/components/schemas/CommandID'}
+        type: {type: string, enum: [create_room]}
+    join_roomCommand:
+      type: object
+      additionalProperties: false
+      required: [id, type, code]
+      properties:
+        id: {$ref: '#/components/schemas/CommandID'}
+        type: {type: string, enum: [join_room]}
+        code: {$ref: '#/components/schemas/RoomCode'}
+    readyCommand:
+      type: object
+      additionalProperties: false
+      required: [id, type, game_id]
+      properties:
+        id: {$ref: '#/components/schemas/CommandID'}
+        type: {type: string, enum: [ready]}
+        game_id: {$ref: '#/components/schemas/UUID'}
+    cancel_roomCommand:
+      type: object
+      additionalProperties: false
+      required: [id, type, game_id]
+      properties:
+        id: {$ref: '#/components/schemas/CommandID'}
+        type: {type: string, enum: [cancel_room]}
+        game_id: {$ref: '#/components/schemas/UUID'}
+    rollCommand:
+      type: object
+      additionalProperties: false
+      required: [id, type, game_id, version]
+      properties:
+        id: {$ref: '#/components/schemas/CommandID'}
+        type: {type: string, enum: [roll]}
+        game_id: {$ref: '#/components/schemas/UUID'}
+        version: {$ref: '#/components/schemas/Version'}
+    moveCommand:
+      type: object
+      additionalProperties: false
+      required: [id, type, game_id, version, from, to]
+      properties:
+        id: {$ref: '#/components/schemas/CommandID'}
+        type: {type: string, enum: [move]}
+        game_id: {$ref: '#/components/schemas/UUID'}
+        version: {$ref: '#/components/schemas/Version'}
+        from: {$ref: '#/components/schemas/From'}
+        to: {$ref: '#/components/schemas/Square'}
+    resignCommand:
+      type: object
+      additionalProperties: false
+      required: [id, type, game_id, version]
+      properties:
+        id: {$ref: '#/components/schemas/CommandID'}
+        type: {type: string, enum: [resign]}
+        game_id: {$ref: '#/components/schemas/UUID'}
+        version: {$ref: '#/components/schemas/Version'}
+    emotionCommand:
+      type: object
+      additionalProperties: false
+      required: [id, type, game_id, emotion]
+      properties:
+        id: {$ref: '#/components/schemas/CommandID'}
+        type: {type: string, enum: [emotion]}
+        game_id: {$ref: '#/components/schemas/UUID'}
+        emotion: {$ref: '#/components/schemas/Emotion'}
+    Receipt:
+      oneOf:
+        - {type: object, maxProperties: 0, additionalProperties: false}
+        - type: object
+          required: [game_id, version]
+          properties:
+            game_id: {$ref: '#/components/schemas/UUID'}
+            version: {$ref: '#/components/schemas/Version'}
+            code: {$ref: '#/components/schemas/RoomCode'}
+    Current:
+      oneOf:
+        - type: object
+          required: [status]
+          properties:
+            status: {type: string, enum: [idle]}
+        - type: object
+          required: [status, since]
+          properties:
+            status: {type: string, enum: [queue]}
+            since: {type: string, format: date-time}
+            rated: {type: boolean, default: false}
+        - type: object
+          required: [status, game]
+          properties:
+            status: {type: string, enum: [waiting, active, finished, canceled]}
+            game: {$ref: '#/components/schemas/Game'}
+    Seat:
+      type: object
+      required: [id, name, rating, delta]
+      properties:
+        id:
+          description: До присоединения второго игрока поле black.id пустое.
+          oneOf:
+            - {$ref: '#/components/schemas/UUID'}
+            - {type: string, enum: ['']}
+        name: {type: string}
+        rating: {type: integer, minimum: 0, description: Рейтинг до начала игры}
+        delta: {type: integer, description: Изменение рейтинга по итогам}
+        ready: {type: boolean, default: false}
+    Color: {type: string, enum: [white, black]}
+    Reason: {type: string, enum: [elimination, blocked, timeout, disconnect, resign, move_limit]}
+    Side:
+      type: object
+      required: [reserve, striker_used, timeouts]
+      properties:
+        reserve: {type: integer, minimum: 0, maximum: 9}
+        striker_used: {type: boolean}
+        timeouts: {type: integer, minimum: 0, maximum: 3}
+    State:
+      type: object
+      required: [board, white, black, turn, deadline, dice, move_number, forced_from, winner, reason]
+      properties:
+        board:
+          type: array
+          description: Клетки A1, B1, …, H8. Пустая строка означает отсутствие фигуры.
+          minItems: 64
+          maxItems: 64
+          items: {type: string, enum: ['', white_pawn, white_king, white_striker, black_pawn, black_king, black_striker]}
+        white: {$ref: '#/components/schemas/Side'}
+        black: {$ref: '#/components/schemas/Side'}
+        turn: {$ref: '#/components/schemas/Color'}
+        deadline: {type: string, format: date-time, description: Общий срок хода и всех взятий}
+        dice:
+          description: До броска оба значения нулевые.
+          type: array
+          minItems: 2
+          maxItems: 2
+          items: {type: integer, minimum: 0, maximum: 6}
+          example: [2, 5]
+        move_number: {type: integer, minimum: 1, maximum: 120}
+        forced_from: {type: string, pattern: '^([A-H][1-8])?$', description: Клетка продолжения серии либо пустая строка}
+        winner: {type: string, enum: ['', white, black], description: Пустая строка при ничьей или до завершения}
+        reason: {type: string, enum: ['', elimination, blocked, timeout, disconnect, resign, move_limit]}
+    Move:
+      type: object
+      required: [from, to]
+      properties:
+        from: {$ref: '#/components/schemas/From'}
+        to: {$ref: '#/components/schemas/Square'}
+    GameBase:
+      type: object
+      required: [id, version, rated, white, black]
+      properties:
+        id: {$ref: '#/components/schemas/UUID'}
+        version: {$ref: '#/components/schemas/Version'}
+        rated: {type: boolean}
+        white: {$ref: '#/components/schemas/Seat'}
+        black: {$ref: '#/components/schemas/Seat'}
+        started_at: {type: string, format: date-time}
+        finished_at: {type: string, format: date-time}
+    Game:
+      allOf:
+        - {$ref: '#/components/schemas/GameBase'}
+        - type: object
+          required: [status]
+          properties:
+            status: {type: string, enum: [waiting, active, finished, canceled]}
+            code: {$ref: '#/components/schemas/RoomCode'}
+            state: {$ref: '#/components/schemas/State'}
+            legal: {type: array, items: {$ref: '#/components/schemas/Move'}, description: Доступные действия стороны хода после броска}
+    Summary:
+      allOf:
+        - {$ref: '#/components/schemas/GameBase'}
+        - type: object
+          required: [status, reason, started_at, finished_at]
+          properties:
+            status: {type: string, enum: [finished]}
+            reason: {$ref: '#/components/schemas/Reason'}
+            winner: {$ref: '#/components/schemas/Color'}
+    History:
+      type: object
+      required: [games]
+      properties:
+        games: {type: array, items: {$ref: '#/components/schemas/Summary'}}
+        next: {type: string, description: Курсор для следующей страницы}
+    Step:
+      type: object
+      required: [version, kind, at, state]
+      properties:
+        version: {$ref: '#/components/schemas/Version'}
+        kind: {type: string, enum: [start, roll, move, resign, timeout, disconnect]}
+        at: {type: string, format: date-time}
+        state: {$ref: '#/components/schemas/State'}
+    GameEvent:
+      type: object
+      required: [type, game]
+      properties:
+        type: {type: string, enum: [game]}
+        game: {$ref: '#/components/schemas/Game'}
+    EmotionEvent:
+      type: object
+      required: [type, id, game_id, player_id, emotion, at]
+      properties:
+        type: {type: string, enum: [emotion]}
+        id: {$ref: '#/components/schemas/CommandID'}
+        game_id: {$ref: '#/components/schemas/UUID'}
+        player_id: {$ref: '#/components/schemas/UUID'}
+        emotion: {$ref: '#/components/schemas/Emotion'}
+        at: {type: string, format: date-time}
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+          enum: [invalid_request, invalid_action, unauthorized, registration_required, not_found, conflict, already_busy, state_changed, rate_limited, internal, email_unavailable]

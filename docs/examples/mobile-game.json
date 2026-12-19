@@ -1,0 +1,1655 @@
+{
+  "room": [
+    {
+      "as": "A",
+      "method": "POST",
+      "path": "/v1/auth/guest",
+      "body": {},
+      "status": 200,
+      "response": {
+        "token": "EXAMPLE_ONLY_GUEST_A_0000000000000000000000",
+        "expires_at": "2027-01-18T20:44:46.898853Z",
+        "player": {
+          "id": "4d0857b2-bbca-4ce7-9a99-0542c2209335",
+          "name": "Guest_ZDG2734SLCEV",
+          "rating": 1000,
+          "wins": 0,
+          "losses": 0,
+          "guest": true
+        }
+      }
+    },
+    {
+      "as": "B",
+      "method": "POST",
+      "path": "/v1/auth/guest",
+      "body": {},
+      "status": 200,
+      "response": {
+        "token": "EXAMPLE_ONLY_GUEST_B_0000000000000000000000",
+        "expires_at": "2027-01-18T20:44:46.931444Z",
+        "player": {
+          "id": "9dfff29f-4817-47b6-a3f3-db0723a18927",
+          "name": "Guest_YZSRPA4BMFI7",
+          "rating": 1000,
+          "wins": 0,
+          "losses": 0,
+          "guest": true
+        }
+      }
+    },
+    {
+      "as": "A",
+      "method": "GET",
+      "path": "/v1/me",
+      "status": 200,
+      "response": {
+        "id": "4d0857b2-bbca-4ce7-9a99-0542c2209335",
+        "name": "Guest_ZDG2734SLCEV",
+        "rating": 1000,
+        "wins": 0,
+        "losses": 0,
+        "guest": true
+      }
+    },
+    {
+      "as": "A",
+      "method": "POST",
+      "path": "/v1/realtime/token",
+      "body": {},
+      "status": 200,
+      "response": {
+        "expires_at": "2026-12-19T20:49:46.95335867Z",
+        "token": "EXAMPLE_ONLY_CENTRIFUGO_JWT"
+      }
+    },
+    {
+      "as": "A",
+      "method": "POST",
+      "path": "/v1/presence",
+      "body": {
+        "online": true
+      },
+      "status": 204,
+      "response": null
+    },
+    {
+      "as": "A",
+      "method": "GET",
+      "path": "/v1/current",
+      "status": 200,
+      "response": {
+        "status": "idle"
+      }
+    },
+    {
+      "as": "A",
+      "method": "POST",
+      "path": "/v1/actions",
+      "body": {
+        "id": "4b78da76-29f4-4c05-854a-fada0102a972",
+        "type": "create_room"
+      },
+      "status": 200,
+      "response": {
+        "game_id": "ad629b2f-d3e1-41b0-89f1-62bb8b255e7a",
+        "version": 1,
+        "code": "59906427"
+      }
+    },
+    {
+      "as": "A",
+      "method": "GET",
+      "path": "/v1/current",
+      "status": 200,
+      "response": {
+        "status": "waiting",
+        "game": {
+          "id": "ad629b2f-d3e1-41b0-89f1-62bb8b255e7a",
+          "status": "waiting",
+          "version": 1,
+          "rated": false,
+          "code": "59906427",
+          "white": {
+            "id": "4d0857b2-bbca-4ce7-9a99-0542c2209335",
+            "name": "Guest_ZDG2734SLCEV",
+            "rating": 1000,
+            "delta": 0
+          },
+          "black": {
+            "id": "",
+            "name": "",
+            "rating": 0,
+            "delta": 0
+          }
+        }
+      }
+    },
+    {
+      "as": "B",
+      "method": "POST",
+      "path": "/v1/actions",
+      "body": {
+        "id": "05d8c48a-7b31-4194-be4b-74b6b85f15df",
+        "type": "join_room",
+        "code": "59906427"
+      },
+      "status": 200,
+      "response": {
+        "game_id": "ad629b2f-d3e1-41b0-89f1-62bb8b255e7a",
+        "version": 2,
+        "code": "59906427"
+      }
+    },
+    {
+      "as": "A",
+      "method": "POST",
+      "path": "/v1/actions",
+      "body": {
+        "id": "a81b9b09-c354-47bf-a0a4-82219cd9a82f",
+        "type": "ready",
+        "game_id": "ad629b2f-d3e1-41b0-89f1-62bb8b255e7a"
+      },
+      "status": 200,
+      "response": {
+        "game_id": "ad629b2f-d3e1-41b0-89f1-62bb8b255e7a",
+        "version": 3,
+        "code": "59906427"
+      }
+    },
+    {
+      "as": "A",
+      "channel": "user:4d0857b2-bbca-4ce7-9a99-0542c2209335",
+      "data": {
+        "game": {
+          "id": "ad629b2f-d3e1-41b0-89f1-62bb8b255e7a",
+          "code": "59906427",
+          "black": {
+            "id": "9dfff29f-4817-47b6-a3f3-db0723a18927",
+            "name": "Guest_YZSRPA4BMFI7",
+            "delta": 0,
+            "rating": 1000
+          },
+          "rated": false,
+          "white": {
+            "id": "4d0857b2-bbca-4ce7-9a99-0542c2209335",
+            "name": "Guest_ZDG2734SLCEV",
+            "delta": 0,
+            "rating": 1000
+          },
+          "status": "waiting",
+          "version": 2
+        },
+        "type": "game"
+      }
+    },
+    {
+      "as": "B",
+      "method": "POST",
+      "path": "/v1/actions",
+      "body": {
+        "id": "80d739e0-cc97-41db-9c4a-eee173642d48",
+        "type": "ready",
+        "game_id": "ad629b2f-d3e1-41b0-89f1-62bb8b255e7a"
+      },
+      "status": 200,
+      "response": {
+        "game_id": "ad629b2f-d3e1-41b0-89f1-62bb8b255e7a",
+        "version": 4
+      }
+    },
+    {
+      "as": "A",
+      "method": "GET",
+      "path": "/v1/games/ad629b2f-d3e1-41b0-89f1-62bb8b255e7a",
+      "status": 200,
+      "response": {
+        "id": "ad629b2f-d3e1-41b0-89f1-62bb8b255e7a",
+        "status": "active",
+        "version": 4,
+        "rated": false,
+        "white": {
+          "id": "9dfff29f-4817-47b6-a3f3-db0723a18927",
+          "name": "Guest_YZSRPA4BMFI7",
+          "rating": 1000,
+          "delta": 0
+        },
+        "black": {
+          "id": "4d0857b2-bbca-4ce7-9a99-0542c2209335",
+          "name": "Guest_ZDG2734SLCEV",
+          "rating": 1000,
+          "delta": 0
+        },
+        "state": {
+          "board": [
+            "white_pawn", "", "white_pawn", "", "white_pawn", "", "", "",
+            "", "", "", "", "", "", "", "",
+            "", "", "", "", "", "", "", "",
+            "", "", "", "", "", "", "", "",
+            "", "", "", "", "", "", "", "",
+            "", "", "", "", "", "", "", "",
+            "", "", "", "", "", "", "", "",
+            "", "black_pawn", "", "black_pawn", "", "black_pawn", "", ""
+          ],
+          "white": {
+            "reserve": 9,
+            "striker_used": false,
+            "timeouts": 0
+          },
+          "black": {
+            "reserve": 9,
+            "striker_used": false,
+            "timeouts": 0
+          },
+          "turn": "white",
+          "deadline": "2026-12-19T20:45:47.094231Z",
+          "dice": [
+            0,
+            0
+          ],
+          "move_number": 1,
+          "forced_from": "",
+          "winner": "",
+          "reason": ""
+        },
+        "started_at": "2026-12-19T20:44:47.094231Z"
+      }
+    },
+    {
+      "as": "A",
+      "channel": "user:4d0857b2-bbca-4ce7-9a99-0542c2209335",
+      "data": {
+        "game": {
+          "id": "ad629b2f-d3e1-41b0-89f1-62bb8b255e7a",
+          "code": "59906427",
+          "black": {
+            "id": "9dfff29f-4817-47b6-a3f3-db0723a18927",
+            "name": "Guest_YZSRPA4BMFI7",
+            "delta": 0,
+            "rating": 1000
+          },
+          "rated": false,
+          "white": {
+            "id": "4d0857b2-bbca-4ce7-9a99-0542c2209335",
+            "name": "Guest_ZDG2734SLCEV",
+            "delta": 0,
+            "ready": true,
+            "rating": 1000
+          },
+          "status": "waiting",
+          "version": 3
+        },
+        "type": "game"
+      }
+    },
+    {
+      "as": "A",
+      "channel": "user:4d0857b2-bbca-4ce7-9a99-0542c2209335",
+      "data": {
+        "game": {
+          "id": "ad629b2f-d3e1-41b0-89f1-62bb8b255e7a",
+          "black": {
+            "id": "4d0857b2-bbca-4ce7-9a99-0542c2209335",
+            "name": "Guest_ZDG2734SLCEV",
+            "delta": 0,
+            "rating": 1000
+          },
+          "rated": false,
+          "state": {
+            "dice": [
+              0,
+              0
+            ],
+            "turn": "white",
+            "black": {
+              "reserve": 9,
+              "timeouts": 0,
+              "striker_used": false
+            },
+            "board": [
+              "white_pawn", "", "white_pawn", "", "white_pawn", "", "", "",
+              "", "", "", "", "", "", "", "",
+              "", "", "", "", "", "", "", "",
+              "", "", "", "", "", "", "", "",
+              "", "", "", "", "", "", "", "",
+              "", "", "", "", "", "", "", "",
+              "", "", "", "", "", "", "", "",
+              "", "black_pawn", "", "black_pawn", "", "black_pawn", "", ""
+            ],
+            "white": {
+              "reserve": 9,
+              "timeouts": 0,
+              "striker_used": false
+            },
+            "reason": "",
+            "winner": "",
+            "deadline": "2026-12-19T20:45:47.094231Z",
+            "forced_from": "",
+            "move_number": 1
+          },
+          "white": {
+            "id": "9dfff29f-4817-47b6-a3f3-db0723a18927",
+            "name": "Guest_YZSRPA4BMFI7",
+            "delta": 0,
+            "rating": 1000
+          },
+          "status": "active",
+          "version": 4,
+          "started_at": "2026-12-19T20:44:47.094231Z"
+        },
+        "type": "game"
+      }
+    },
+    {
+      "as": "B",
+      "method": "POST",
+      "path": "/v1/actions",
+      "body": {
+        "id": "38e23ca0-ba1d-4530-ac35-eb29bbd220fe",
+        "type": "roll",
+        "game_id": "ad629b2f-d3e1-41b0-89f1-62bb8b255e7a",
+        "version": 4
+      },
+      "status": 200,
+      "response": {
+        "game_id": "ad629b2f-d3e1-41b0-89f1-62bb8b255e7a",
+        "version": 5
+      }
+    },
+    {
+      "as": "A",
+      "method": "GET",
+      "path": "/v1/games/ad629b2f-d3e1-41b0-89f1-62bb8b255e7a",
+      "status": 200,
+      "response": {
+        "id": "ad629b2f-d3e1-41b0-89f1-62bb8b255e7a",
+        "status": "active",
+        "version": 5,
+        "rated": false,
+        "white": {
+          "id": "9dfff29f-4817-47b6-a3f3-db0723a18927",
+          "name": "Guest_YZSRPA4BMFI7",
+          "rating": 1000,
+          "delta": 0
+        },
+        "black": {
+          "id": "4d0857b2-bbca-4ce7-9a99-0542c2209335",
+          "name": "Guest_ZDG2734SLCEV",
+          "rating": 1000,
+          "delta": 0
+        },
+        "state": {
+          "board": [
+            "white_pawn", "", "white_pawn", "", "white_pawn", "", "", "",
+            "", "", "", "", "", "", "", "",
+            "", "", "", "", "", "", "", "",
+            "", "", "", "", "", "", "", "",
+            "", "", "", "", "", "", "", "",
+            "", "", "", "", "", "", "", "",
+            "", "", "", "", "", "", "", "",
+            "", "black_pawn", "", "black_pawn", "", "black_pawn", "", ""
+          ],
+          "white": {
+            "reserve": 9,
+            "striker_used": false,
+            "timeouts": 0
+          },
+          "black": {
+            "reserve": 9,
+            "striker_used": false,
+            "timeouts": 0
+          },
+          "turn": "white",
+          "deadline": "2026-12-19T20:45:47.094231Z",
+          "dice": [
+            3,
+            3
+          ],
+          "move_number": 1,
+          "forced_from": "",
+          "winner": "",
+          "reason": ""
+        },
+        "legal": [
+          {
+            "from": "A1",
+            "to": "B2"
+          },
+          {
+            "from": "C1",
+            "to": "D2"
+          },
+          {
+            "from": "C1",
+            "to": "B2"
+          },
+          {
+            "from": "E1",
+            "to": "F2"
+          },
+          {
+            "from": "E1",
+            "to": "D2"
+          },
+          {
+            "from": "",
+            "to": "G1"
+          }
+        ],
+        "started_at": "2026-12-19T20:44:47.094231Z"
+      }
+    },
+    {
+      "as": "B",
+      "method": "POST",
+      "path": "/v1/actions",
+      "body": {
+        "id": "8e68e5b7-29e5-4337-b11b-5a3866164965",
+        "type": "move",
+        "game_id": "ad629b2f-d3e1-41b0-89f1-62bb8b255e7a",
+        "version": 5,
+        "from": "A1",
+        "to": "B2"
+      },
+      "status": 200,
+      "response": {
+        "game_id": "ad629b2f-d3e1-41b0-89f1-62bb8b255e7a",
+        "version": 6
+      }
+    },
+    {
+      "as": "A",
+      "method": "POST",
+      "path": "/v1/actions",
+      "body": {
+        "id": "c9e5133f-4b68-4dc0-9c23-fb7214d8a062",
+        "type": "emotion",
+        "game_id": "ad629b2f-d3e1-41b0-89f1-62bb8b255e7a",
+        "emotion": "wave"
+      },
+      "status": 200,
+      "response": {
+        "game_id": "ad629b2f-d3e1-41b0-89f1-62bb8b255e7a",
+        "version": 6
+      }
+    },
+    {
+      "as": "A",
+      "channel": "user:4d0857b2-bbca-4ce7-9a99-0542c2209335",
+      "data": {
+        "game": {
+          "id": "ad629b2f-d3e1-41b0-89f1-62bb8b255e7a",
+          "black": {
+            "id": "4d0857b2-bbca-4ce7-9a99-0542c2209335",
+            "name": "Guest_ZDG2734SLCEV",
+            "delta": 0,
+            "rating": 1000
+          },
+          "legal": [
+            {
+              "to": "B2",
+              "from": "A1"
+            },
+            {
+              "to": "D2",
+              "from": "C1"
+            },
+            {
+              "to": "B2",
+              "from": "C1"
+            },
+            {
+              "to": "F2",
+              "from": "E1"
+            },
+            {
+              "to": "D2",
+              "from": "E1"
+            },
+            {
+              "to": "G1",
+              "from": ""
+            }
+          ],
+          "rated": false,
+          "state": {
+            "dice": [
+              3,
+              3
+            ],
+            "turn": "white",
+            "black": {
+              "reserve": 9,
+              "timeouts": 0,
+              "striker_used": false
+            },
+            "board": [
+              "white_pawn", "", "white_pawn", "", "white_pawn", "", "", "",
+              "", "", "", "", "", "", "", "",
+              "", "", "", "", "", "", "", "",
+              "", "", "", "", "", "", "", "",
+              "", "", "", "", "", "", "", "",
+              "", "", "", "", "", "", "", "",
+              "", "", "", "", "", "", "", "",
+              "", "black_pawn", "", "black_pawn", "", "black_pawn", "", ""
+            ],
+            "white": {
+              "reserve": 9,
+              "timeouts": 0,
+              "striker_used": false
+            },
+            "reason": "",
+            "winner": "",
+            "deadline": "2026-12-19T20:45:47.094231Z",
+            "forced_from": "",
+            "move_number": 1
+          },
+          "white": {
+            "id": "9dfff29f-4817-47b6-a3f3-db0723a18927",
+            "name": "Guest_YZSRPA4BMFI7",
+            "delta": 0,
+            "rating": 1000
+          },
+          "status": "active",
+          "version": 5,
+          "started_at": "2026-12-19T20:44:47.094231Z"
+        },
+        "type": "game"
+      }
+    },
+    {
+      "as": "A",
+      "channel": "user:4d0857b2-bbca-4ce7-9a99-0542c2209335",
+      "data": {
+        "game": {
+          "id": "ad629b2f-d3e1-41b0-89f1-62bb8b255e7a",
+          "black": {
+            "id": "4d0857b2-bbca-4ce7-9a99-0542c2209335",
+            "name": "Guest_ZDG2734SLCEV",
+            "delta": 0,
+            "rating": 1000
+          },
+          "rated": false,
+          "state": {
+            "dice": [
+              0,
+              0
+            ],
+            "turn": "black",
+            "black": {
+              "reserve": 9,
+              "timeouts": 0,
+              "striker_used": false
+            },
+            "board": [
+              "", "", "white_pawn", "", "white_pawn", "", "", "",
+              "", "white_pawn", "", "", "", "", "", "",
+              "", "", "", "", "", "", "", "",
+              "", "", "", "", "", "", "", "",
+              "", "", "", "", "", "", "", "",
+              "", "", "", "", "", "", "", "",
+              "", "", "", "", "", "", "", "",
+              "", "black_pawn", "", "black_pawn", "", "black_pawn", "", ""
+            ],
+            "white": {
+              "reserve": 9,
+              "timeouts": 0,
+              "striker_used": false
+            },
+            "reason": "",
+            "winner": "",
+            "deadline": "2026-12-19T20:45:47.126127Z",
+            "forced_from": "",
+            "move_number": 2
+          },
+          "white": {
+            "id": "9dfff29f-4817-47b6-a3f3-db0723a18927",
+            "name": "Guest_YZSRPA4BMFI7",
+            "delta": 0,
+            "rating": 1000
+          },
+          "status": "active",
+          "version": 6,
+          "started_at": "2026-12-19T20:44:47.094231Z"
+        },
+        "type": "game"
+      }
+    },
+    {
+      "as": "A",
+      "method": "GET",
+      "path": "/v1/games/ad629b2f-d3e1-41b0-89f1-62bb8b255e7a",
+      "status": 200,
+      "response": {
+        "id": "ad629b2f-d3e1-41b0-89f1-62bb8b255e7a",
+        "status": "active",
+        "version": 6,
+        "rated": false,
+        "white": {
+          "id": "9dfff29f-4817-47b6-a3f3-db0723a18927",
+          "name": "Guest_YZSRPA4BMFI7",
+          "rating": 1000,
+          "delta": 0
+        },
+        "black": {
+          "id": "4d0857b2-bbca-4ce7-9a99-0542c2209335",
+          "name": "Guest_ZDG2734SLCEV",
+          "rating": 1000,
+          "delta": 0
+        },
+        "state": {
+          "board": [
+            "", "", "white_pawn", "", "white_pawn", "", "", "",
+            "", "white_pawn", "", "", "", "", "", "",
+            "", "", "", "", "", "", "", "",
+            "", "", "", "", "", "", "", "",
+            "", "", "", "", "", "", "", "",
+            "", "", "", "", "", "", "", "",
+            "", "", "", "", "", "", "", "",
+            "", "black_pawn", "", "black_pawn", "", "black_pawn", "", ""
+          ],
+          "white": {
+            "reserve": 9,
+            "striker_used": false,
+            "timeouts": 0
+          },
+          "black": {
+            "reserve": 9,
+            "striker_used": false,
+            "timeouts": 0
+          },
+          "turn": "black",
+          "deadline": "2026-12-19T20:45:47.126127Z",
+          "dice": [
+            0,
+            0
+          ],
+          "move_number": 2,
+          "forced_from": "",
+          "winner": "",
+          "reason": ""
+        },
+        "started_at": "2026-12-19T20:44:47.094231Z"
+      }
+    },
+    {
+      "as": "B",
+      "method": "POST",
+      "path": "/v1/actions",
+      "body": {
+        "id": "d48ec58d-670c-471f-8c76-b9ba5a5820f5",
+        "type": "resign",
+        "game_id": "ad629b2f-d3e1-41b0-89f1-62bb8b255e7a",
+        "version": 6
+      },
+      "status": 200,
+      "response": {
+        "game_id": "ad629b2f-d3e1-41b0-89f1-62bb8b255e7a",
+        "version": 7
+      }
+    },
+    {
+      "as": "A",
+      "channel": "user:4d0857b2-bbca-4ce7-9a99-0542c2209335",
+      "data": {
+        "at": "2026-12-19T20:44:47.1332Z",
+        "id": "c9e5133f-4b68-4dc0-9c23-fb7214d8a062",
+        "type": "emotion",
+        "emotion": "wave",
+        "game_id": "ad629b2f-d3e1-41b0-89f1-62bb8b255e7a",
+        "player_id": "4d0857b2-bbca-4ce7-9a99-0542c2209335"
+      }
+    },
+    {
+      "as": "A",
+      "channel": "user:4d0857b2-bbca-4ce7-9a99-0542c2209335",
+      "data": {
+        "game": {
+          "id": "ad629b2f-d3e1-41b0-89f1-62bb8b255e7a",
+          "black": {
+            "id": "4d0857b2-bbca-4ce7-9a99-0542c2209335",
+            "name": "Guest_ZDG2734SLCEV",
+            "delta": 0,
+            "rating": 1000
+          },
+          "rated": false,
+          "state": {
+            "dice": [
+              0,
+              0
+            ],
+            "turn": "black",
+            "black": {
+              "reserve": 9,
+              "timeouts": 0,
+              "striker_used": false
+            },
+            "board": [
+              "", "", "white_pawn", "", "white_pawn", "", "", "",
+              "", "white_pawn", "", "", "", "", "", "",
+              "", "", "", "", "", "", "", "",
+              "", "", "", "", "", "", "", "",
+              "", "", "", "", "", "", "", "",
+              "", "", "", "", "", "", "", "",
+              "", "", "", "", "", "", "", "",
+              "", "black_pawn", "", "black_pawn", "", "black_pawn", "", ""
+            ],
+            "white": {
+              "reserve": 9,
+              "timeouts": 0,
+              "striker_used": false
+            },
+            "reason": "resign",
+            "winner": "black",
+            "deadline": "2026-12-19T20:45:47.126127Z",
+            "forced_from": "",
+            "move_number": 2
+          },
+          "white": {
+            "id": "9dfff29f-4817-47b6-a3f3-db0723a18927",
+            "name": "Guest_YZSRPA4BMFI7",
+            "delta": 0,
+            "rating": 1000
+          },
+          "status": "finished",
+          "version": 7,
+          "started_at": "2026-12-19T20:44:47.094231Z",
+          "finished_at": "2026-12-19T20:44:47.143686Z"
+        },
+        "type": "game"
+      }
+    },
+    {
+      "as": "A",
+      "method": "GET",
+      "path": "/v1/current",
+      "status": 200,
+      "response": {
+        "status": "idle"
+      }
+    },
+    {
+      "as": "A",
+      "method": "GET",
+      "path": "/v1/games/ad629b2f-d3e1-41b0-89f1-62bb8b255e7a",
+      "status": 200,
+      "response": {
+        "id": "ad629b2f-d3e1-41b0-89f1-62bb8b255e7a",
+        "status": "finished",
+        "version": 7,
+        "rated": false,
+        "white": {
+          "id": "9dfff29f-4817-47b6-a3f3-db0723a18927",
+          "name": "Guest_YZSRPA4BMFI7",
+          "rating": 1000,
+          "delta": 0
+        },
+        "black": {
+          "id": "4d0857b2-bbca-4ce7-9a99-0542c2209335",
+          "name": "Guest_ZDG2734SLCEV",
+          "rating": 1000,
+          "delta": 0
+        },
+        "state": {
+          "board": [
+            "", "", "white_pawn", "", "white_pawn", "", "", "",
+            "", "white_pawn", "", "", "", "", "", "",
+            "", "", "", "", "", "", "", "",
+            "", "", "", "", "", "", "", "",
+            "", "", "", "", "", "", "", "",
+            "", "", "", "", "", "", "", "",
+            "", "", "", "", "", "", "", "",
+            "", "black_pawn", "", "black_pawn", "", "black_pawn", "", ""
+          ],
+          "white": {
+            "reserve": 9,
+            "striker_used": false,
+            "timeouts": 0
+          },
+          "black": {
+            "reserve": 9,
+            "striker_used": false,
+            "timeouts": 0
+          },
+          "turn": "black",
+          "deadline": "2026-12-19T20:45:47.126127Z",
+          "dice": [
+            0,
+            0
+          ],
+          "move_number": 2,
+          "forced_from": "",
+          "winner": "black",
+          "reason": "resign"
+        },
+        "started_at": "2026-12-19T20:44:47.094231Z",
+        "finished_at": "2026-12-19T20:44:47.143686Z"
+      }
+    },
+    {
+      "as": "A",
+      "method": "GET",
+      "path": "/v1/games/ad629b2f-d3e1-41b0-89f1-62bb8b255e7a/replay",
+      "status": 200,
+      "response": [
+        {
+          "version": 4,
+          "kind": "start",
+          "at": "2026-12-19T20:44:47.094231Z",
+          "state": {
+            "board": [
+              "white_pawn", "", "white_pawn", "", "white_pawn", "", "", "",
+              "", "", "", "", "", "", "", "",
+              "", "", "", "", "", "", "", "",
+              "", "", "", "", "", "", "", "",
+              "", "", "", "", "", "", "", "",
+              "", "", "", "", "", "", "", "",
+              "", "", "", "", "", "", "", "",
+              "", "black_pawn", "", "black_pawn", "", "black_pawn", "", ""
+            ],
+            "white": {
+              "reserve": 9,
+              "striker_used": false,
+              "timeouts": 0
+            },
+            "black": {
+              "reserve": 9,
+              "striker_used": false,
+              "timeouts": 0
+            },
+            "turn": "white",
+            "deadline": "2026-12-19T20:45:47.094231Z",
+            "dice": [
+              0,
+              0
+            ],
+            "move_number": 1,
+            "forced_from": "",
+            "winner": "",
+            "reason": ""
+          }
+        },
+        {
+          "version": 5,
+          "kind": "roll",
+          "at": "2026-12-19T20:44:47.110919Z",
+          "state": {
+            "board": [
+              "white_pawn", "", "white_pawn", "", "white_pawn", "", "", "",
+              "", "", "", "", "", "", "", "",
+              "", "", "", "", "", "", "", "",
+              "", "", "", "", "", "", "", "",
+              "", "", "", "", "", "", "", "",
+              "", "", "", "", "", "", "", "",
+              "", "", "", "", "", "", "", "",
+              "", "black_pawn", "", "black_pawn", "", "black_pawn", "", ""
+            ],
+            "white": {
+              "reserve": 9,
+              "striker_used": false,
+              "timeouts": 0
+            },
+            "black": {
+              "reserve": 9,
+              "striker_used": false,
+              "timeouts": 0
+            },
+            "turn": "white",
+            "deadline": "2026-12-19T20:45:47.094231Z",
+            "dice": [
+              3,
+              3
+            ],
+            "move_number": 1,
+            "forced_from": "",
+            "winner": "",
+            "reason": ""
+          }
+        },
+        {
+          "version": 6,
+          "kind": "move",
+          "at": "2026-12-19T20:44:47.126127Z",
+          "state": {
+            "board": [
+              "", "", "white_pawn", "", "white_pawn", "", "", "",
+              "", "white_pawn", "", "", "", "", "", "",
+              "", "", "", "", "", "", "", "",
+              "", "", "", "", "", "", "", "",
+              "", "", "", "", "", "", "", "",
+              "", "", "", "", "", "", "", "",
+              "", "", "", "", "", "", "", "",
+              "", "black_pawn", "", "black_pawn", "", "black_pawn", "", ""
+            ],
+            "white": {
+              "reserve": 9,
+              "striker_used": false,
+              "timeouts": 0
+            },
+            "black": {
+              "reserve": 9,
+              "striker_used": false,
+              "timeouts": 0
+            },
+            "turn": "black",
+            "deadline": "2026-12-19T20:45:47.126127Z",
+            "dice": [
+              0,
+              0
+            ],
+            "move_number": 2,
+            "forced_from": "",
+            "winner": "",
+            "reason": ""
+          }
+        },
+        {
+          "version": 7,
+          "kind": "resign",
+          "at": "2026-12-19T20:44:47.143686Z",
+          "state": {
+            "board": [
+              "", "", "white_pawn", "", "white_pawn", "", "", "",
+              "", "white_pawn", "", "", "", "", "", "",
+              "", "", "", "", "", "", "", "",
+              "", "", "", "", "", "", "", "",
+              "", "", "", "", "", "", "", "",
+              "", "", "", "", "", "", "", "",
+              "", "", "", "", "", "", "", "",
+              "", "black_pawn", "", "black_pawn", "", "black_pawn", "", ""
+            ],
+            "white": {
+              "reserve": 9,
+              "striker_used": false,
+              "timeouts": 0
+            },
+            "black": {
+              "reserve": 9,
+              "striker_used": false,
+              "timeouts": 0
+            },
+            "turn": "black",
+            "deadline": "2026-12-19T20:45:47.126127Z",
+            "dice": [
+              0,
+              0
+            ],
+            "move_number": 2,
+            "forced_from": "",
+            "winner": "black",
+            "reason": "resign"
+          }
+        }
+      ]
+    },
+    {
+      "as": "A",
+      "method": "GET",
+      "path": "/v1/games",
+      "status": 200,
+      "response": {
+        "games": [
+          {
+            "id": "ad629b2f-d3e1-41b0-89f1-62bb8b255e7a",
+            "status": "finished",
+            "version": 7,
+            "rated": false,
+            "white": {
+              "id": "9dfff29f-4817-47b6-a3f3-db0723a18927",
+              "name": "Guest_YZSRPA4BMFI7",
+              "rating": 1000,
+              "delta": 0
+            },
+            "black": {
+              "id": "4d0857b2-bbca-4ce7-9a99-0542c2209335",
+              "name": "Guest_ZDG2734SLCEV",
+              "rating": 1000,
+              "delta": 0
+            },
+            "winner": "black",
+            "reason": "resign",
+            "started_at": "2026-12-19T20:44:47.094231Z",
+            "finished_at": "2026-12-19T20:44:47.143686Z"
+          }
+        ]
+      }
+    }
+  ],
+  "matchmaking": [
+    {
+      "as": "A",
+      "method": "GET",
+      "path": "/v1/players/9dfff29f-4817-47b6-a3f3-db0723a18927",
+      "status": 200,
+      "response": {
+        "id": "9dfff29f-4817-47b6-a3f3-db0723a18927",
+        "name": "Guest_YZSRPA4BMFI7",
+        "rating": 1000,
+        "wins": 0,
+        "losses": 0
+      }
+    },
+    {
+      "as": "A",
+      "method": "POST",
+      "path": "/v1/auth/request-code",
+      "body": {
+        "email": "test@example.invalid"
+      },
+      "status": 503,
+      "response": {
+        "error": "email_unavailable"
+      }
+    },
+    {
+      "as": "A",
+      "method": "PATCH",
+      "path": "/v1/me",
+      "body": {
+        "name": "GuestAlias"
+      },
+      "status": 403,
+      "response": {
+        "error": "registration_required"
+      }
+    },
+    {
+      "as": "A",
+      "method": "POST",
+      "path": "/v1/actions",
+      "body": {
+        "id": "44ab2195-1979-40dd-a959-2f6c6213bcf6",
+        "type": "queue",
+        "rated": true
+      },
+      "status": 403,
+      "response": {
+        "error": "registration_required"
+      }
+    },
+    {
+      "as": "A",
+      "method": "POST",
+      "path": "/v1/actions",
+      "body": {
+        "id": "46ecca7f-473f-4a60-9a57-28312a38fab1",
+        "type": "queue",
+        "rated": false
+      },
+      "status": 200,
+      "response": {}
+    },
+    {
+      "as": "A",
+      "method": "GET",
+      "path": "/v1/current",
+      "status": 200,
+      "response": {
+        "status": "queue",
+        "since": "2026-12-19T20:44:47.584236Z"
+      }
+    },
+    {
+      "as": "A",
+      "method": "POST",
+      "path": "/v1/actions",
+      "body": {
+        "id": "7a2e413a-45e7-45c5-90ed-7632b549cf29",
+        "type": "cancel_queue"
+      },
+      "status": 200,
+      "response": {}
+    },
+    {
+      "as": "A",
+      "method": "POST",
+      "path": "/v1/actions",
+      "body": {
+        "id": "675f1722-1402-4898-b30b-0ad15e52f400",
+        "type": "queue",
+        "rated": false
+      },
+      "status": 200,
+      "response": {}
+    },
+    {
+      "as": "A",
+      "method": "POST",
+      "path": "/v1/presence",
+      "body": {
+        "online": true
+      },
+      "status": 204,
+      "response": null
+    },
+    {
+      "as": "A",
+      "method": "GET",
+      "path": "/v1/current",
+      "status": 200,
+      "response": {
+        "status": "queue",
+        "since": "2026-12-19T20:44:47.598887Z"
+      }
+    },
+    {
+      "as": "A",
+      "method": "POST",
+      "path": "/v1/presence",
+      "body": {
+        "online": true
+      },
+      "status": 204,
+      "response": null
+    },
+    {
+      "as": "A",
+      "method": "GET",
+      "path": "/v1/current",
+      "status": 200,
+      "response": {
+        "status": "queue",
+        "since": "2026-12-19T20:44:47.598887Z"
+      }
+    },
+    {
+      "as": "A",
+      "method": "POST",
+      "path": "/v1/presence",
+      "body": {
+        "online": true
+      },
+      "status": 204,
+      "response": null
+    },
+    {
+      "as": "A",
+      "method": "GET",
+      "path": "/v1/current",
+      "status": 200,
+      "response": {
+        "status": "queue",
+        "since": "2026-12-19T20:44:47.598887Z"
+      }
+    },
+    {
+      "as": "A",
+      "channel": "user:4d0857b2-bbca-4ce7-9a99-0542c2209335",
+      "data": {
+        "game": {
+          "id": "716c3603-87fa-487d-a6a7-2e9e52c80d79",
+          "black": {
+            "id": "4d0857b2-bbca-4ce7-9a99-0542c2209335",
+            "name": "Guest_ZDG2734SLCEV",
+            "delta": 0,
+            "rating": 1000
+          },
+          "rated": false,
+          "state": {
+            "dice": [
+              0,
+              0
+            ],
+            "turn": "white",
+            "black": {
+              "reserve": 9,
+              "timeouts": 0,
+              "striker_used": false
+            },
+            "board": [
+              "white_pawn", "", "white_pawn", "", "white_pawn", "", "", "",
+              "", "", "", "", "", "", "", "",
+              "", "", "", "", "", "", "", "",
+              "", "", "", "", "", "", "", "",
+              "", "", "", "", "", "", "", "",
+              "", "", "", "", "", "", "", "",
+              "", "", "", "", "", "", "", "",
+              "", "black_pawn", "", "black_pawn", "", "black_pawn", "", ""
+            ],
+            "white": {
+              "reserve": 9,
+              "timeouts": 0,
+              "striker_used": false
+            },
+            "reason": "",
+            "winner": "",
+            "deadline": "2026-12-19T20:46:15.47963Z",
+            "forced_from": "",
+            "move_number": 1
+          },
+          "white": {
+            "id": "96e69bff-e6fd-4aa6-b7a5-2fd1eba8f566",
+            "name": "LunaLight889",
+            "delta": 0,
+            "rating": 964
+          },
+          "status": "active",
+          "version": 1,
+          "started_at": "2026-12-19T20:45:15.47963Z"
+        },
+        "type": "game"
+      }
+    },
+    {
+      "as": "A",
+      "channel": "user:4d0857b2-bbca-4ce7-9a99-0542c2209335",
+      "data": {
+        "game": {
+          "id": "716c3603-87fa-487d-a6a7-2e9e52c80d79",
+          "black": {
+            "id": "4d0857b2-bbca-4ce7-9a99-0542c2209335",
+            "name": "Guest_ZDG2734SLCEV",
+            "delta": 0,
+            "rating": 1000
+          },
+          "legal": [
+            {
+              "to": "B2",
+              "from": "A1"
+            },
+            {
+              "to": "D2",
+              "from": "C1"
+            },
+            {
+              "to": "B2",
+              "from": "C1"
+            },
+            {
+              "to": "F2",
+              "from": "E1"
+            },
+            {
+              "to": "D2",
+              "from": "E1"
+            }
+          ],
+          "rated": false,
+          "state": {
+            "dice": [
+              4,
+              2
+            ],
+            "turn": "white",
+            "black": {
+              "reserve": 9,
+              "timeouts": 0,
+              "striker_used": false
+            },
+            "board": [
+              "white_pawn", "", "white_pawn", "", "white_pawn", "", "", "",
+              "", "", "", "", "", "", "", "",
+              "", "", "", "", "", "", "", "",
+              "", "", "", "", "", "", "", "",
+              "", "", "", "", "", "", "", "",
+              "", "", "", "", "", "", "", "",
+              "", "", "", "", "", "", "", "",
+              "", "black_pawn", "", "black_pawn", "", "black_pawn", "", ""
+            ],
+            "white": {
+              "reserve": 9,
+              "timeouts": 0,
+              "striker_used": false
+            },
+            "reason": "",
+            "winner": "",
+            "deadline": "2026-12-19T20:46:15.47963Z",
+            "forced_from": "",
+            "move_number": 1
+          },
+          "white": {
+            "id": "96e69bff-e6fd-4aa6-b7a5-2fd1eba8f566",
+            "name": "LunaLight889",
+            "delta": 0,
+            "rating": 964
+          },
+          "status": "active",
+          "version": 2,
+          "started_at": "2026-12-19T20:45:15.47963Z"
+        },
+        "type": "game"
+      }
+    },
+    {
+      "as": "A",
+      "channel": "user:4d0857b2-bbca-4ce7-9a99-0542c2209335",
+      "data": {
+        "game": {
+          "id": "716c3603-87fa-487d-a6a7-2e9e52c80d79",
+          "black": {
+            "id": "4d0857b2-bbca-4ce7-9a99-0542c2209335",
+            "name": "Guest_ZDG2734SLCEV",
+            "delta": 0,
+            "rating": 1000
+          },
+          "rated": false,
+          "state": {
+            "dice": [
+              0,
+              0
+            ],
+            "turn": "black",
+            "black": {
+              "reserve": 9,
+              "timeouts": 0,
+              "striker_used": false
+            },
+            "board": [
+              "white_pawn", "", "", "", "white_pawn", "", "", "",
+              "", "white_pawn", "", "", "", "", "", "",
+              "", "", "", "", "", "", "", "",
+              "", "", "", "", "", "", "", "",
+              "", "", "", "", "", "", "", "",
+              "", "", "", "", "", "", "", "",
+              "", "", "", "", "", "", "", "",
+              "", "black_pawn", "", "black_pawn", "", "black_pawn", "", ""
+            ],
+            "white": {
+              "reserve": 9,
+              "timeouts": 0,
+              "striker_used": false
+            },
+            "reason": "",
+            "winner": "",
+            "deadline": "2026-12-19T20:46:18.833795Z",
+            "forced_from": "",
+            "move_number": 2
+          },
+          "white": {
+            "id": "96e69bff-e6fd-4aa6-b7a5-2fd1eba8f566",
+            "name": "LunaLight889",
+            "delta": 0,
+            "rating": 964
+          },
+          "status": "active",
+          "version": 3,
+          "started_at": "2026-12-19T20:45:15.47963Z"
+        },
+        "type": "game"
+      }
+    },
+    {
+      "as": "A",
+      "method": "POST",
+      "path": "/v1/presence",
+      "body": {
+        "online": true
+      },
+      "status": 204,
+      "response": null
+    },
+    {
+      "as": "A",
+      "method": "GET",
+      "path": "/v1/current",
+      "status": 200,
+      "response": {
+        "status": "active",
+        "game": {
+          "id": "716c3603-87fa-487d-a6a7-2e9e52c80d79",
+          "status": "active",
+          "version": 3,
+          "rated": false,
+          "white": {
+            "id": "96e69bff-e6fd-4aa6-b7a5-2fd1eba8f566",
+            "name": "LunaLight889",
+            "rating": 964,
+            "delta": 0
+          },
+          "black": {
+            "id": "4d0857b2-bbca-4ce7-9a99-0542c2209335",
+            "name": "Guest_ZDG2734SLCEV",
+            "rating": 1000,
+            "delta": 0
+          },
+          "state": {
+            "board": [
+              "white_pawn", "", "", "", "white_pawn", "", "", "",
+              "", "white_pawn", "", "", "", "", "", "",
+              "", "", "", "", "", "", "", "",
+              "", "", "", "", "", "", "", "",
+              "", "", "", "", "", "", "", "",
+              "", "", "", "", "", "", "", "",
+              "", "", "", "", "", "", "", "",
+              "", "black_pawn", "", "black_pawn", "", "black_pawn", "", ""
+            ],
+            "white": {
+              "reserve": 9,
+              "striker_used": false,
+              "timeouts": 0
+            },
+            "black": {
+              "reserve": 9,
+              "striker_used": false,
+              "timeouts": 0
+            },
+            "turn": "black",
+            "deadline": "2026-12-19T20:46:18.833795Z",
+            "dice": [
+              0,
+              0
+            ],
+            "move_number": 2,
+            "forced_from": "",
+            "winner": "",
+            "reason": ""
+          },
+          "started_at": "2026-12-19T20:45:15.47963Z"
+        }
+      }
+    },
+    {
+      "as": "A",
+      "method": "POST",
+      "path": "/v1/actions",
+      "body": {
+        "id": "09ef9415-3b5c-464e-8229-f1012b2badde",
+        "type": "resign",
+        "game_id": "716c3603-87fa-487d-a6a7-2e9e52c80d79",
+        "version": 3
+      },
+      "status": 200,
+      "response": {
+        "game_id": "716c3603-87fa-487d-a6a7-2e9e52c80d79",
+        "version": 4
+      }
+    },
+    {
+      "as": "A",
+      "channel": "user:4d0857b2-bbca-4ce7-9a99-0542c2209335",
+      "data": {
+        "game": {
+          "id": "716c3603-87fa-487d-a6a7-2e9e52c80d79",
+          "black": {
+            "id": "4d0857b2-bbca-4ce7-9a99-0542c2209335",
+            "name": "Guest_ZDG2734SLCEV",
+            "delta": 0,
+            "rating": 1000
+          },
+          "rated": false,
+          "state": {
+            "dice": [
+              0,
+              0
+            ],
+            "turn": "black",
+            "black": {
+              "reserve": 9,
+              "timeouts": 0,
+              "striker_used": false
+            },
+            "board": [
+              "white_pawn", "", "", "", "white_pawn", "", "", "",
+              "", "white_pawn", "", "", "", "", "", "",
+              "", "", "", "", "", "", "", "",
+              "", "", "", "", "", "", "", "",
+              "", "", "", "", "", "", "", "",
+              "", "", "", "", "", "", "", "",
+              "", "", "", "", "", "", "", "",
+              "", "black_pawn", "", "black_pawn", "", "black_pawn", "", ""
+            ],
+            "white": {
+              "reserve": 9,
+              "timeouts": 0,
+              "striker_used": false
+            },
+            "reason": "resign",
+            "winner": "white",
+            "deadline": "2026-12-19T20:46:18.833795Z",
+            "forced_from": "",
+            "move_number": 2
+          },
+          "white": {
+            "id": "96e69bff-e6fd-4aa6-b7a5-2fd1eba8f566",
+            "name": "LunaLight889",
+            "delta": 0,
+            "rating": 964
+          },
+          "status": "finished",
+          "version": 4,
+          "started_at": "2026-12-19T20:45:15.47963Z",
+          "finished_at": "2026-12-19T20:45:19.855825Z"
+        },
+        "type": "game"
+      }
+    },
+    {
+      "as": "A",
+      "method": "POST",
+      "path": "/v1/auth/logout",
+      "body": {},
+      "status": 204,
+      "response": null
+    }
+  ],
+  "registration": [
+    {
+      "as": "C",
+      "method": "POST",
+      "path": "/v1/auth/guest",
+      "body": {},
+      "status": 200,
+      "response": {
+        "token": "EXAMPLE_ONLY_GUEST_C00000000000000000000000",
+        "expires_at": "2027-01-18T20:47:50.907264Z",
+        "player": {
+          "id": "03274787-8071-4899-9b04-f96f78e93551",
+          "name": "Guest_IFCFNOVA52XZ",
+          "rating": 1000,
+          "wins": 0,
+          "losses": 0,
+          "guest": true
+        }
+      }
+    },
+    {
+      "as": "C",
+      "method": "POST",
+      "path": "/v1/auth/request-code",
+      "body": {
+        "email": "mobile-doc@example.invalid"
+      },
+      "status": 200,
+      "response": {
+        "challenge": "EXAMPLE_ONLY_CHALLENGE000000000000000000000",
+        "expires_at": "2026-12-19T20:57:50.926108Z"
+      }
+    },
+    {
+      "as": "C",
+      "method": "POST",
+      "path": "/v1/auth/verify",
+      "body": {
+        "challenge": "EXAMPLE_ONLY_CHALLENGE000000000000000000000",
+        "code": "012345",
+        "name": "MobileDemo"
+      },
+      "status": 200,
+      "response": {
+        "token": "EXAMPLE_ONLY_ACCOUNT_C000000000000000000000",
+        "expires_at": "2027-01-18T20:47:50.972024Z",
+        "player": {
+          "id": "03274787-8071-4899-9b04-f96f78e93551",
+          "name": "MobileDemo",
+          "rating": 1000,
+          "wins": 0,
+          "losses": 0,
+          "guest": false
+        }
+      }
+    },
+    {
+      "as": "C",
+      "method": "GET",
+      "path": "/v1/me",
+      "status": 200,
+      "response": {
+        "id": "03274787-8071-4899-9b04-f96f78e93551",
+        "name": "MobileDemo",
+        "rating": 1000,
+        "wins": 0,
+        "losses": 0,
+        "guest": false
+      }
+    },
+    {
+      "as": "C",
+      "method": "PATCH",
+      "path": "/v1/me",
+      "body": {
+        "name": "MobilePlayer"
+      },
+      "status": 200,
+      "response": {
+        "id": "03274787-8071-4899-9b04-f96f78e93551",
+        "name": "MobilePlayer",
+        "rating": 1000,
+        "wins": 0,
+        "losses": 0,
+        "guest": false
+      }
+    },
+    {
+      "as": "C",
+      "method": "POST",
+      "path": "/v1/actions",
+      "body": {
+        "id": "47f8daee-8c32-45ea-ab30-9fa8c3486617",
+        "type": "queue",
+        "rated": true
+      },
+      "status": 200,
+      "response": {}
+    },
+    {
+      "as": "C",
+      "method": "GET",
+      "path": "/v1/current",
+      "status": 200,
+      "response": {
+        "status": "queue",
+        "rated": true,
+        "since": "2026-12-19T20:47:50.993573Z"
+      }
+    },
+    {
+      "as": "C",
+      "method": "POST",
+      "path": "/v1/actions",
+      "body": {
+        "id": "431017fc-299c-4cb0-a4b2-a0a6e93ebbd7",
+        "type": "cancel_queue"
+      },
+      "status": 200,
+      "response": {}
+    },
+    {
+      "as": "C",
+      "method": "POST",
+      "path": "/v1/auth/logout",
+      "body": {},
+      "status": 204,
+      "response": null
+    }
+  ]
+}
