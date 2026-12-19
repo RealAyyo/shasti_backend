@@ -1,0 +1,33 @@
+{
+  "http_server": {
+    "port": "8000",
+    "internal_port": "9000"
+  },
+  "client": {
+    "ping_interval": "25s",
+    "pong_timeout": "15s",
+    "connection_limit": 3500,
+    "user_connection_limit": 5,
+    "queue_max_size": 65536
+  },
+  "websocket": {
+    "message_size_limit": 8192
+  },
+  "channel": {
+    "namespaces": [
+      {
+        "name": "user",
+        "history_size": 16,
+        "history_ttl": "90s",
+        "history_meta_ttl": "5m",
+        "force_recovery": true
+      }
+    ]
+  },
+  "health": {
+    "enabled": true
+  },
+  "usage_stats": {
+    "disabled": true
+  }
+}

@@ -29,6 +29,8 @@ jobs:
           go-version-file: go.mod
       - run: go vet ./...
       - run: go test -race -count=1 ./...
+      - name: Check production Compose, recovery and WebSocket delivery
+        run: make prod-test
       - name: Check SQL and compare the schema from a clean installation
         run: |
           {

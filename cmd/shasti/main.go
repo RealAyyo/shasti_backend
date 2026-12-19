@@ -19,12 +19,36 @@ import (
 )
 
 func main() {
+	if len(os.Args) == 2 && os.Args[1] == "healthcheck" {
+		if err := healthcheck("http://127.0.0.1:8080"); err != nil {
+			slog.Error("readiness check failed", "error", err)
+			os.Exit(1)
+		}
+		return
+	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	if err := run(ctx); err != nil {
 		slog.Error("server stopped", "error", err)
 		os.Exit(1)
 	}
+}
+
+// The production image contains only the server binary and CA certificates.
+func healthcheck(baseURL string) error {
+	client := http.Client{
+		Timeout:       3 * time.Second,
+		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+	}
+	response, err := client.Get(baseURL + "/health")
+	if err != nil {
+		return err
+	}
+	defer response.Body.Close()
+	if response.StatusCode != http.StatusNoContent {
+		return errors.New(response.Status)
+	}
+	return nil
 }
 
 func run(parent context.Context) error {
@@ -75,9 +99,13 @@ func run(parent context.Context) error {
 	defer workers.Close()
 	svc := arena.New(pool)
 	rt := realtime.New(apiURL, key, secret)
+	handler, err := api.TrustedProxy(api.Handler(pool, auth.New(pool, mailer), svc, rt), os.Getenv("TRUSTED_PROXY_CIDRS"))
+	if err != nil {
+		return err
+	}
 	srv := &http.Server{
 		Addr:              addr,
-		Handler:           api.Handler(pool, auth.New(pool, mailer), svc, rt),
+		Handler:           handler,
 		ReadHeaderTimeout: 4 * time.Second,
 		ReadTimeout:       10 * time.Second,
 		WriteTimeout:      15 * time.Second,

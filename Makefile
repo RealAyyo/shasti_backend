@@ -22,3 +22,29 @@ integration: env
 
 load: env
 	sh deploy/local.sh load
+
+PROD = docker compose -p shasti_prod --env-file .env.prod -f compose.prod.yaml
+
+.PHONY: prod-env prod-check prod-up prod-ps prod-logs prod-backup prod-test
+
+prod-env:
+	sh deploy/prod/env.sh
+
+prod-check:
+	$(PROD) config --quiet
+
+prod-up: prod-check
+	$(PROD) up --build -d
+	$(PROD) ps
+
+prod-ps:
+	$(PROD) ps -a
+
+prod-logs:
+	$(PROD) logs --tail=100 -f
+
+prod-backup:
+	$(PROD) exec -T -u postgres backup sh /opt/shasti/backup.sh once
+
+prod-test:
+	python3 tools/check-prod.py --games $(or $(GAMES),3)

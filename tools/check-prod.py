@@ -51,8 +51,12 @@ def check_config(directory):
         require(ports == expected.get(name, []), f"Только локальные порты API и WS, проверка {name}")
         require(spec["restart"] == "unless-stopped" and spec.get("healthcheck") and spec.get("logging"),
                 f"Рестарт, проверка здоровья и ротация логов для {name}")
-    require(services["api"]["environment"]["CENTRIFUGO_URL"] == "http://centrifugo:9000/api",
-            "Команды сервера идут через внутренний порт")
+    api = services["api"]["environment"]
+    require(api["CENTRIFUGO_URL"] == "http://centrifugo:9000/api", "Команды сервера идут через внутренний порт")
+    require(api["TRUSTED_PROXY_CIDRS"] == values["PROD_NET_PREFIX"] + ".1/32", "Доверие только шлюзу хоста")
+    require(api["SMTP_ALLOW_PLAINTEXT"] == "false" and not api["SMTP_ADDR"], "SMTP только с TLS и по выбору")
+    require(all(values["POSTGRES_ADMIN_PASSWORD"] not in str(spec["environment"])
+                for name, spec in services.items() if name != "db"), "Пароль администратора остаётся в БД")
     print("Секреты, порты и настройки Compose проверены", flush=True)
     return compose, values["SHASTI_DB_PASSWORD"]
 
@@ -106,6 +110,11 @@ def check_data(dc):
         http(path, expected=404, port=28000)
     result = http("/v1/auth/request-code", body={"email": "test@example.invalid"}, expected=503)
     require(result == {"error": "email_unavailable"}, "Без SMTP почта недоступна")
+    # Simulate the host nginx proxy on the published loopback interface.
+    for i in range(11):
+        http("/v1/auth/request-code", body={}, expected=400 if i < 10 else 429,
+             headers={"X-Real-IP": "198.51.100.1"})
+    http("/v1/auth/request-code", body={}, expected=400, headers={"X-Real-IP": "198.51.100.2"})
     a, b = [http("/v1/auth/guest", body={})["token"] for _ in range(2)]
 
     def action(token, kind, **params):
@@ -120,12 +129,13 @@ def check_data(dc):
     require(snapshot["status"] == "active", "Гости начали партию")
     subprocess.run(dc + ["stop"], check=True)
     subprocess.run(dc + ["up", "-d"], check=True)
-    wait_healthy(dc)
+    # Compose starts backup only after the API is healthy. Verify before
+    # the 60-second turn clock expires, independently of backup scheduling.
     restored = http("/v1/games/" + game, a)
     require(restored["status"] == "active" and restored["state"] == snapshot["state"],
             "Перезапуск сохраняет активную партию и сессию")
 
-    backup = dc + ["exec", "-T", "backup"]
+    backup = dc + ["exec", "-T", "-u", "postgres", "backup"]
     dump = get(*backup, "sh", "/opt/shasti/backup.sh", "once")
     require(re.fullmatch(r"/backups/shasti-[0-9TZ.]+\.dump", dump), "Атомарная публикация архива")
     subprocess.run(db + ["createdb", "-U", "postgres", "-O", "shasti", "shasti_restore"], check=True)
@@ -147,7 +157,7 @@ def check_stack(directory, compose, password, games):
     overlay.write_text("""services:
   db:
     cpuset: '0,1'
-    networks: [edge]
+    networks: [fixtures]
     ports: ['127.0.0.1:25432:5432']
     environment:
       POSTGRES_DB: shasti_load
@@ -161,6 +171,8 @@ def check_stack(directory, compose, password, games):
     cpuset: '0,1'
     environment:
       PGDATABASE: shasti_load
+networks:
+  fixtures: {}
 """)
     dc = compose + ["-f", str(overlay)]
     try:
@@ -182,7 +194,7 @@ if __name__ == "__main__":
     args = parser.parse_args()
     os.chdir(ROOT)
     for variable in (*SECRETS, "PROD_SMTP_ADDR", "PROD_SMTP_FROM", "PROD_SMTP_USERNAME",
-                     "PROD_SMTP_PASSWORD", "PROD_NET_PREFIX", "COMPOSE_PROFILES"):
+                     "PROD_SMTP_PASSWORD", "PROD_NET_PREFIX", "PROD_ALLOWED_ORIGINS", "COMPOSE_PROFILES"):
         os.environ.pop(variable, None)
     with tempfile.TemporaryDirectory() as tmp:
         directory = Path(tmp)
