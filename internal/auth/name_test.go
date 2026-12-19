@@ -1,9 +1,10 @@
 package auth_test
 
 import (
+	"testing"
+
 	"github.com/RealAyyo/shasti_backend/internal/auth"
 	"github.com/RealAyyo/shasti_backend/internal/testdb"
-	"testing"
 )
 
 func TestНикОбязателенДоОткрытияПрофилей(t *testing.T) {

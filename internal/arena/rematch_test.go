@@ -1,10 +1,11 @@
 package arena
 
 import (
-	"github.com/RealAyyo/shasti_backend/internal/push"
-	"github.com/RealAyyo/shasti_backend/internal/testdb"
 	"testing"
 	"time"
+
+	"github.com/RealAyyo/shasti_backend/internal/push"
+	"github.com/RealAyyo/shasti_backend/internal/testdb"
 )
 
 func TestРеваншТолькоДрузьямИОтзывУведомления(t *testing.T) {

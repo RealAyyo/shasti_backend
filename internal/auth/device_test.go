@@ -1,10 +1,11 @@
 package auth_test
 
 import (
-	"github.com/RealAyyo/shasti_backend/internal/auth"
-	"github.com/RealAyyo/shasti_backend/internal/testdb"
 	"strings"
 	"testing"
+
+	"github.com/RealAyyo/shasti_backend/internal/auth"
+	"github.com/RealAyyo/shasti_backend/internal/testdb"
 )
 
 func TestВыходУдаляетПривязкуУстройства(t *testing.T) {

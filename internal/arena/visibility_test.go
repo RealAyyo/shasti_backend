@@ -1,8 +1,9 @@
 package arena
 
 import (
-	"github.com/RealAyyo/shasti_backend/internal/testdb"
 	"testing"
+
+	"github.com/RealAyyo/shasti_backend/internal/testdb"
 )
 
 func TestБлокировкаИсключаетПару(t *testing.T) {
