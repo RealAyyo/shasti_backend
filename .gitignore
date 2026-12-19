@@ -1,0 +1,9 @@
+.idea/
+.env
+.env.*
+!.env.example
+/bin/
+/tmp/
+/.gocache/
+*.test
+coverage.*
