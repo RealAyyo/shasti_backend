@@ -6,6 +6,7 @@
 
 | Окружение | HTTP | WebSocket |
 |---|---|---|
+| Production | `https://shasti.ru` | `wss://shasti.ru/connection/websocket` |
 | Compose на компьютере, симулятор iOS | `http://127.0.0.1:18080` | `ws://127.0.0.1:18000/connection/websocket` |
 | [Android Emulator](https://developer.android.com/studio/run/emulator-networking-address) | `http://10.0.2.2:18080` | `ws://10.0.2.2:18000/connection/websocket` |
 
@@ -251,6 +252,6 @@ Content-Type: application/json
 | 409 | `conflict` | Проверить уникальность имени |
 | 409 | `already_busy` | Восстановить очередь, комнату или партию через `current` |
 | 409 | `state_changed` | Сверить `game_id`, версию и очередь хода. Проверить повторное использование `id` |
-| 429 | `rate_limited` | Выдержать интервал для соответствующей операции |
+| 429 | `rate_limited` | Соблюдать `Retry-After`, если он есть. Иначе выдержать интервал для соответствующей операции. При переподключении добавить случайную задержку |
 | 500 | `internal` | Повторять с увеличивающейся задержкой. У игровой команды сохранять прежний `id` |
 | 503 | `email_unavailable` | Почтовый сервис недоступен. Запросить письмо позже |

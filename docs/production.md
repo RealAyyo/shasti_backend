@@ -5,7 +5,7 @@
 ## Первый запуск
 
 1. Установите Docker Engine с плагином Compose v2, Make и OpenSSL. Для продакшена используйте поддерживаемый Docker Engine версии 28 или новее. В старых версиях порты на loopback [могли быть доступны в одном L2-сегменте](https://docs.docker.com/engine/network/port-publishing/). Разрешите извне только 80/443 и административный доступ с ваших адресов. Проверьте синхронизацию часов.
-2. Выберите домен, направьте DNS на сервер, выпустите сертификат. Укажите AAAA только если на хосте и в виртуальном хосте nginx включён IPv6. Для первого выпуска подойдёт уже действующий HTTP-сайт с webroot. Шаблон ниже **требует готовых файлов сертификата**.
+2. Направьте A-запись `shasti.ru` на VPS. Добавляйте AAAA только при рабочем IPv6. Если IPv6 отключён в ядре Linux, удалите строки `listen [::]` в обоих конфигах перед установкой. Для первого выпуска сертификата используйте инструкцию ниже.
 3. Из корня репозитория запустите команды от пользователя, у которого есть доступ к Docker. Для сборки нужен доступ к реестру образов и модулям Go. Go 1.27.5 установлен в сборочном образе.
 
 ```sh
@@ -22,19 +22,46 @@ curl -i http://127.0.0.1:28080/health
 
 По умолчанию сеть `edge` занимает `172.29.231.0/28`. Если она пересекается с сетями VPS, до запуска измените `PROD_NET_PREFIX` в `.env.prod` на свободные три октета частной сети. API доверяет ровно адресу шлюза `.1/32`, через который стандартный Docker bridge на Linux принимает соединения nginx с хоста. Локальные процессы хоста входят в доверенную зону. При использовании rootless Docker, CDN или другого прокси проверьте реальный адрес непосредственного соединения и настройте доверие отдельно. Не доверяйте всему интернету.
 
-## nginx и мобильный клиент
+## nginx для shasti.ru
 
-[Шаблон](../deploy/prod/nginx.conf) рассчитан на подключение внутри `http {}`. Замените `play.example.com` во всех местах, проверьте пути к сертификату и ключу. Пример для отдельного домена при подключении `/etc/nginx/conf.d/*.conf`. Сначала убедитесь, что путь назначения свободен и для этого домена нет другого `server`.
+Конфигурация рассчитана на установленный на хосте nginx с подключением `/etc/nginx/conf.d/*.conf` внутри `http {}`. Выполняйте команды из корня репозитория. Проверьте через `sudo nginx -T`, что за `shasti.ru` ещё не отвечает другой виртуальный хост, а `/etc/nginx/conf.d/shasti.conf` не содержит нужных вам настроек. Если уже есть сайт с этим доменом, сохраните его копию и замените его конфигурацию вместо подключения двух сайтов. Домены `www` и `api` не используются.
+
+### Если сертификата ещё нет
+
+Установите Certbot. [Стартовый конфиг](../deploy/prod/nginx-bootstrap.conf) отдаёт только файлы проверки домена на порту 80. Для выпуска сертификата по [методу webroot](https://eff-certbot.readthedocs.io/en/stable/using.html#webroot) nginx продолжает работать.
 
 ```sh
-DOMAIN=play.example.com
-sed "s/play\.example\.com/$DOMAIN/g" deploy/prod/nginx.conf | sudo tee /etc/nginx/conf.d/shasti.conf >/dev/null
+sudo install -d -m 0755 /var/www/letsencrypt/.well-known/acme-challenge
+sudo install -m 0644 deploy/prod/nginx-bootstrap.conf /etc/nginx/conf.d/shasti.conf
 sudo nginx -t && sudo systemctl reload nginx
-curl -i "https://$DOMAIN/v1/me"
-curl -i "https://$DOMAIN/api"
+sudo certbot certonly --webroot -w /var/www/letsencrypt -d shasti.ru
 ```
 
-Ответы без авторизации должны быть `401` и `404` соответственно. HTTPS используется для `/v1/`, WSS для `/connection/websocket`. Проверка ACME по HTTP читает `/var/www/letsencrypt`. Настройте автоматическое продление сертификата и перезагрузку nginx после обновления. Путь для WebSocket передаёт [заголовки Upgrade и Connection](https://nginx.org/en/docs/http/websocket.html). Клиенту нужен JWT от `POST /v1/realtime/token`. Для нативных клиентов без `Origin` дополнительная настройка не нужна. Если SDK передаёт `Origin`, добавьте его точное значение в `PROD_ALLOWED_ORIGINS`.
+### Включение HTTPS и WSS
+
+Если сертификат уже выпущен, начните здесь. [Основной конфиг](../deploy/prod/nginx.conf) ожидает `fullchain.pem` и `privkey.pem` в `/etc/letsencrypt/live/shasti.ru/`. При других путях измените две директивы SSL. Установите основной конфиг **вместо** стартового в тот же файл.
+
+```sh
+sudo install -m 0644 deploy/prod/nginx.conf /etc/nginx/conf.d/shasti.conf
+sudo nginx -t && sudo systemctl reload nginx
+curl -i https://shasti.ru/v1/me
+curl -i https://shasti.ru/api
+```
+
+При запущенном API ожидаются `401` и `404` соответственно. Для Certbot проверьте `sudo certbot renew --dry-run` и автоматическое продление. Если ещё нет [deploy hook](https://eff-certbot.readthedocs.io/en/stable/using.html#renewing-certificates), настройте выполнение `nginx -t && systemctl reload nginx` после успешного обновления сертификата.
+
+Клиент использует `https://shasti.ru/v1/` и `wss://shasti.ru/connection/websocket`. Путь для WebSocket передаёт [заголовки Upgrade и Connection](https://nginx.org/en/docs/http/websocket.html). Клиенту нужен JWT от `POST /v1/realtime/token`. Для нативных клиентов без `Origin` дополнительная настройка не нужна. Если SDK передаёт `Origin`, добавьте его точное значение в `PROD_ALLOWED_ORIGINS`.
+
+### Лимиты и адрес клиента
+
+Для [ограничения запросов nginx](https://nginx.org/en/docs/http/ngx_http_limit_req_module.html) использует два независимых счётчика по адресу клиента. Общий адрес мобильного оператора делит их между игроками.
+
+| Путь | Средняя частота на IP | Допустимый всплеск |
+|---|---:|---:|
+| `/v1/` | 30 запросов/с | 60 сверх нормы |
+| `/connection/websocket` | 5 попыток подключения/с | 15 сверх нормы |
+
+В пределах всплеска запросы проходят сразу. При превышении nginx возвращает `429`, JSON `{"error":"rate_limited"}` и `Retry-After: 1`. При переподключении добавляйте случайную задержку. Лимит WebSocket действует на установку соединения. Для сообщений по открытому соединению действуют настройки Centrifugo. Лимиты Go на операции входа и игровые действия сохраняются.
 
 Одно соединение WSS занимает два соединения nginx с учётом upstream. При 2 000 игроках обеспечьте запас для HTTP. В основном `nginx.conf` проверьте `worker_processes auto;` и `worker_rlimit_nofile 65536;` на верхнем уровне. Директиву `worker_connections 8192;` укажите в существующем блоке `events`. Проверьте `systemctl show nginx -p LimitNOFILE`. Внешний лимит файловых дескрипторов должен позволять воркерам открыть нужное количество соединений.
 

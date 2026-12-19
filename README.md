@@ -6,7 +6,7 @@ Go 1.27.5, PostgreSQL 16 и Centrifugo 6.10.6. Бэкенд для iOS и Androi
 
 ## Сервер с nginx, 2 vCPU и 4 ГБ
 
-[Инструкция для сервера](docs/production.md) · [Compose](compose.prod.yaml) · [Конфигурация nginx](deploy/prod/nginx.conf)
+[Инструкция для сервера](docs/production.md) · [Compose](compose.prod.yaml) · [Первый выпуск сертификата](deploy/prod/nginx-bootstrap.conf) · [nginx для shasti.ru](deploy/prod/nginx.conf)
 
 ```sh
 make prod-env
