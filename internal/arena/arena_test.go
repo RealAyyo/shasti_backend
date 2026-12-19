@@ -32,18 +32,20 @@ func check(t *testing.T, err error) {
 		t.Fatal(err)
 	}
 }
+
 func player(t *testing.T, s *Service, guest bool) string {
 	t.Helper()
 	var id string
 	n := fmt.Sprint("Player", seq.Add(1))
 	var email *string
 	if !guest {
-		v := n + "@example.test"
+		v := strings.ToLower(n) + "@example.test"
 		email = &v
 	}
 	check(t, s.pool.QueryRow(ctx, "insert into players(name,email) values($1,$2) returning id", n, email).Scan(&id))
 	return id
 }
+
 func must(t *testing.T, s *Service, id string, c Command) Receipt {
 	t.Helper()
 	if c.ID == "" {
@@ -53,12 +55,14 @@ func must(t *testing.T, s *Service, id string, c Command) Receipt {
 	check(t, err)
 	return r
 }
+
 func view(t *testing.T, s *Service, actor, gameID string) View {
 	t.Helper()
 	v, err := s.Game(ctx, actor, gameID)
 	check(t, err)
 	return v
 }
+
 func room(t *testing.T, s *Service, a, b string) View {
 	t.Helper()
 	r := must(t, s, a, Command{Type: "create_room"})
@@ -330,6 +334,7 @@ func (p *publisher) Publish(_ context.Context, e []realtime.Event) error {
 	p.events = append(p.events, e...)
 	return nil
 }
+
 func TestЭмоцииИДоставкаПослеФиксации(t *testing.T) {
 	s := New(testdb.New(t))
 	a, b, z := player(t, s, true), player(t, s, true), player(t, s, true)
@@ -407,7 +412,7 @@ func TestПодборСовпадаетСМоделью(t *testing.T) {
 	rng := rand.New(rand.NewPCG(113, 44))
 	runs, _ := strconv.Atoi(os.Getenv("FC_RUNS"))
 	matched := 0
-	for i := range max(1000, runs) {
+	for range max(1000, runs) {
 		age := []int{0, 19, 20, 39, 40, 55}[rng.IntN(6)]
 		diff := []int{0, 99, 100, 101, 250, 251, 500, 501}[rng.IntN(8)]
 		limit := 100

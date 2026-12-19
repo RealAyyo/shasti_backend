@@ -1,0 +1,41 @@
+games=1000 players=2000 workers=64 turns=6
+token+WS          ok=2000 errors=0 p50=33.08ms p95=74.221ms p99=118.782ms phase=1.218s
+create_room       ok=1000 errors=0 p50=32.132ms p95=57.154ms p99=71.027ms phase=559ms
+join_room         ok=1000 errors=0 p50=50.172ms p95=75.8ms p99=90.209ms phase=830ms
+ready_host        ok=1000 errors=0 p50=40.767ms p95=58.829ms p99=71.26ms phase=671ms
+ready_guest       ok=1000 errors=0 p50=55.85ms p95=87.308ms p99=100.043ms phase=924ms
+start_snapshot    ok=1000 errors=0 p50=17.884ms p95=38.538ms p99=48.291ms phase=314ms
+1.roll            ok=1000 errors=0 p50=44.575ms p95=65.362ms p99=74.044ms phase=726ms
+1.roll→both WS    ok=1000 errors=0 p50=73.101ms p95=102.226ms p99=118.188ms phase=16ms
+1.legal_snapshot  ok=1000 errors=0 p50=14.056ms p95=22.835ms p99=28.978ms phase=235ms
+1.move            ok=1000 errors=0 p50=45.289ms p95=64.405ms p99=73.815ms phase=721ms
+1.move→both WS    ok=1000 errors=0 p50=75.048ms p95=100.418ms p99=115.979ms phase=13ms
+2.roll            ok=1000 errors=0 p50=50.884ms p95=76.206ms p99=88.012ms phase=838ms
+2.roll→both WS    ok=1000 errors=0 p50=80.666ms p95=112.34ms p99=125.293ms phase=20ms
+2.legal_snapshot  ok=1000 errors=0 p50=15.326ms p95=26.894ms p99=32.403ms phase=259ms
+2.move            ok=1000 errors=0 p50=46.937ms p95=76.807ms p99=96.786ms phase=802ms
+2.move→both WS    ok=1000 errors=0 p50=78.142ms p95=120.395ms p99=138.446ms phase=16ms
+3.roll            ok=1000 errors=0 p50=42.344ms p95=71.736ms p99=90.507ms phase=721ms
+3.roll→both WS    ok=1000 errors=0 p50=78.3ms p95=112.22ms p99=123.971ms phase=29ms
+3.legal_snapshot  ok=1000 errors=0 p50=12.055ms p95=23.119ms p99=31.001ms phase=210ms
+3.move            ok=1000 errors=0 p50=66.761ms p95=107.101ms p99=119.693ms phase=1.186s
+3.move→both WS    ok=1000 errors=0 p50=99.348ms p95=135.562ms p99=155.239ms phase=15ms
+heartbeat         ok=2000 errors=0 p50=60.301ms p95=90.515ms p99=102.406ms phase=1.927s
+4.roll            ok=1000 errors=0 p50=64.512ms p95=97.561ms p99=114.523ms phase=1.041s
+4.roll→both WS    ok=1000 errors=0 p50=85.307ms p95=131.218ms p99=150.328ms phase=17ms
+4.legal_snapshot  ok=1000 errors=0 p50=13.164ms p95=22.855ms p99=28.268ms phase=222ms
+4.move            ok=1000 errors=0 p50=58.281ms p95=95.398ms p99=115.377ms phase=972ms
+4.move→both WS    ok=1000 errors=0 p50=88.675ms p95=131.648ms p99=151.335ms phase=12ms
+5.roll            ok=1000 errors=0 p50=53.339ms p95=82.951ms p99=110.682ms phase=895ms
+5.roll→both WS    ok=1000 errors=0 p50=92.391ms p95=160.122ms p99=187.255ms phase=23ms
+5.legal_snapshot  ok=1000 errors=0 p50=17.43ms p95=29.887ms p99=40.161ms phase=294ms
+5.move            ok=1000 errors=0 p50=53.443ms p95=87.894ms p99=118.466ms phase=898ms
+5.move→both WS    ok=1000 errors=0 p50=84.039ms p95=173.523ms p99=214.038ms phase=15ms
+6.roll            ok=1000 errors=0 p50=53.302ms p95=101.024ms p99=121.926ms phase=929ms
+6.roll→both WS    ok=1000 errors=0 p50=120.974ms p95=186.677ms p99=219.157ms phase=17ms
+6.legal_snapshot  ok=1000 errors=0 p50=18.867ms p95=33.877ms p99=42.545ms phase=333ms
+6.move            ok=1000 errors=0 p50=59.249ms p95=92.397ms p99=112.848ms phase=980ms
+6.move→both WS    ok=1000 errors=0 p50=100.661ms p95=171.987ms p99=191.024ms phase=23ms
+resign            ok=1000 errors=0 p50=74.435ms p95=112.504ms p99=149.065ms phase=1.222s
+resign→both WS    ok=1000 errors=0 p50=121.589ms p95=192.576ms p99=219.919ms phase=40ms
+heartbeat         ok=2000 errors=0 p50=23.095ms p95=104.764ms p99=126.337ms phase=1.354s

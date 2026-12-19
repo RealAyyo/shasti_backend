@@ -1,0 +1,110 @@
+package main
+
+import (
+	"context"
+	"errors"
+	"log/slog"
+	"net/http"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
+
+	"github.com/RealAyyo/shasti_backend/internal/api"
+	"github.com/RealAyyo/shasti_backend/internal/arena"
+	"github.com/RealAyyo/shasti_backend/internal/auth"
+	"github.com/RealAyyo/shasti_backend/internal/db"
+	"github.com/RealAyyo/shasti_backend/internal/realtime"
+	"github.com/jackc/pgx/v5/pgxpool"
+)
+
+func main() {
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	if err := run(ctx); err != nil {
+		slog.Error("server stopped", "error", err)
+		os.Exit(1)
+	}
+}
+
+func run(parent context.Context) error {
+	url := os.Getenv("DATABASE_URL")
+	key := os.Getenv("CENTRIFUGO_API_KEY")
+	secret := os.Getenv("CENTRIFUGO_SECRET")
+	apiURL := os.Getenv("CENTRIFUGO_URL")
+	if url == "" || key == "" || len(secret) < 32 || key == secret || apiURL == "" {
+		return errors.New("set DATABASE_URL, CENTRIFUGO_URL, CENTRIFUGO_API_KEY and a distinct CENTRIFUGO_SECRET of at least 32 bytes")
+	}
+	addr := os.Getenv("HTTP_ADDR")
+	if addr == "" {
+		addr = ":8080"
+	}
+	conf, err := pgxpool.ParseConfig(url)
+	if err != nil {
+		return errors.New("invalid database configuration")
+	}
+	conf.MaxConns = 24
+	conf.ConnConfig.ConnectTimeout = 5 * time.Second
+	pool, err := pgxpool.NewWithConfig(parent, conf)
+	if err != nil {
+		return err
+	}
+	defer pool.Close()
+	if err := db.Migrate(parent, pool); err != nil {
+		return err
+	}
+
+	var mailer auth.Mailer
+	if smtp := os.Getenv("SMTP_ADDR"); smtp != "" {
+		mailer = auth.SMTP{
+			Addr: smtp, From: os.Getenv("SMTP_FROM"),
+			Username: os.Getenv("SMTP_USERNAME"), Password: os.Getenv("SMTP_PASSWORD"),
+			AllowPlaintext: os.Getenv("SMTP_ALLOW_PLAINTEXT") == "true",
+		}
+	} else {
+		slog.Warn("SMTP_ADDR unset, email login unavailable")
+	}
+	// Reserve connections for clocks, matchmaking and delivery when HTTP
+	// requests saturate the interactive pool.
+	workerConf := conf.Copy()
+	workerConf.MaxConns = 12
+	workers, err := pgxpool.NewWithConfig(parent, workerConf)
+	if err != nil {
+		return err
+	}
+	defer workers.Close()
+	svc := arena.New(pool)
+	rt := realtime.New(apiURL, key, secret)
+	srv := &http.Server{
+		Addr:              addr,
+		Handler:           api.Handler(pool, auth.New(pool, mailer), svc, rt),
+		ReadHeaderTimeout: 4 * time.Second,
+		ReadTimeout:       10 * time.Second,
+		WriteTimeout:      15 * time.Second,
+		IdleTimeout:       60 * time.Second,
+		MaxHeaderBytes:    16384,
+	}
+
+	ctx, cancel := context.WithCancel(parent)
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		arena.New(workers).Run(ctx, rt)
+	}()
+	defer func() {
+		cancel()
+		<-done
+	}()
+
+	serve := make(chan error, 1)
+	go func() { serve <- srv.ListenAndServe() }()
+	slog.Info("SHASTI listening", "address", addr)
+	select {
+	case err := <-serve:
+		return err
+	case <-ctx.Done():
+		shutdown, stop := context.WithTimeout(context.Background(), 15*time.Second)
+		defer stop()
+		return srv.Shutdown(shutdown)
+	}
+}

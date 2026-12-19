@@ -1,0 +1,22 @@
+{
+  "client": {
+    "allowed_origins": ["http://localhost:3000", "http://localhost:5173"]
+  },
+  "channel": {
+    "namespaces": [
+      {
+        "name": "user",
+        "history_size": 32,
+        "history_ttl": "90s",
+        "history_meta_ttl": "10m",
+        "force_recovery": true
+      }
+    ]
+  },
+  "health": {
+    "enabled": true
+  },
+  "usage_stats": {
+    "disabled": true
+  }
+}

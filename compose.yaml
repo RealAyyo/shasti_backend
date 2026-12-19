@@ -1,0 +1,59 @@
+name: shasti_dev
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: shasti
+      POSTGRES_USER: shasti
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run make env first}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-15432}:5432"
+    volumes:
+      - data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U shasti -d shasti"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+  centrifugo:
+    image: ${CENTRIFUGO_IMAGE:-centrifugo/centrifugo:v6.10.6}
+    command: centrifugo -c /centrifugo/config.json
+    volumes:
+      - ./deploy/centrifugo.json:/centrifugo/config.json:ro
+    ports:
+      - "127.0.0.1:${CENTRIFUGO_PORT:-18000}:8000"
+    environment:
+      CENTRIFUGO_CLIENT_TOKEN_HMAC_SECRET_KEY: ${CENTRIFUGO_SECRET:?Run make env first}
+      CENTRIFUGO_HTTP_API_KEY: ${CENTRIFUGO_API_KEY:?Run make env first}
+      CENTRIFUGO_CLIENT_ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:3000 http://localhost:5173}
+
+  mailpit:
+    image: axllent/mailpit:v1.24.2
+    ports:
+      - "127.0.0.1:18025:8025"
+      - "127.0.0.1:11025:1025"
+
+  api:
+    build: .
+    ports:
+      - "127.0.0.1:${API_PORT:-18080}:8080"
+    environment:
+      DATABASE_URL: postgres://shasti:${POSTGRES_PASSWORD}@db:5432/${SHASTI_DATABASE:-shasti}?sslmode=disable
+      CENTRIFUGO_URL: http://centrifugo:8000/api
+      CENTRIFUGO_SECRET: ${CENTRIFUGO_SECRET}
+      CENTRIFUGO_API_KEY: ${CENTRIFUGO_API_KEY}
+      SMTP_ADDR: ${SMTP_ADDR:-mailpit:1025}
+      SMTP_FROM: ${SMTP_FROM:-shasti@example.test}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_ALLOW_PLAINTEXT: ${SMTP_ALLOW_PLAINTEXT:-true}
+    depends_on:
+      db:
+        condition: service_healthy
+      centrifugo:
+        condition: service_started
+      mailpit:
+        condition: service_started
+volumes:
+  data:

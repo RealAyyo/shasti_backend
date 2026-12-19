@@ -1,0 +1,42 @@
+name: Test
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: shasti
+          POSTGRES_DB: shasti_test
+          POSTGRES_PASSWORD: local-ci-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U shasti -d shasti_test"
+          --health-interval 2s --health-timeout 4s --health-retries 15
+    env:
+      TEST_DATABASE_URL: postgres://shasti:local-ci-only@127.0.0.1:5432/shasti_test?sslmode=disable
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - run: go vet ./...
+      - run: go test -race -count=1 ./...
+      - name: Check SQL and compare the schema from a clean installation
+        run: |
+          {
+            echo "BEGIN; SET LOCAL lock_timeout='3s'; SET LOCAL statement_timeout='30s';"
+            cat internal/auth/schema.sql internal/db/games.sql
+            echo "COMMIT;"
+          } > "$RUNNER_TEMP/schema.sql"
+          # Ratings, game versions and OTP budgets have small bounded ranges.
+          npx --yes squawk-cli@2.75.0 --exclude prefer-bigint-over-int,prefer-bigint-over-smallint "$RUNNER_TEMP/schema.sql"
+          sh tools/check-schema.sh "${{ job.services.postgres.id }}" > "$RUNNER_TEMP/schema.dump"
+          diff -u tools/schema.sql "$RUNNER_TEMP/schema.dump"
