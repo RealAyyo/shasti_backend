@@ -17,7 +17,6 @@ import (
 
 var (
 	validName  = regexp.MustCompile(`^[\pL\pN_-]{3,24}$`)
-	shortCode  = regexp.MustCompile(`^[0-9]{4}$`)
 	validCode  = regexp.MustCompile(`^[0-9]{6}$`)
 	errInvalid = errors.New("invalid request")
 )
@@ -73,7 +72,7 @@ func (s *Service) exchange(w http.ResponseWriter, r *http.Request) {
 	if !read(w, r, &v) {
 		return
 	}
-	if len(v.Challenge) != 43 || (!validCode.MatchString(v.Code) && !shortCode.MatchString(v.Code)) || v.Name != "" && !validName.MatchString(v.Name) {
+	if len(v.Challenge) != 43 || !validCode.MatchString(v.Code) || v.Name != "" && !validName.MatchString(v.Name) {
 		reply(w, nil, errInvalid)
 		return
 	}

@@ -65,9 +65,8 @@ type session struct {
 }
 
 type challenge struct {
-	Challenge  string    `json:"challenge"`
-	CodeLength int       `json:"code_length,omitempty"`
-	ExpiresAt  time.Time `json:"expires_at"`
+	Challenge string    `json:"challenge"`
+	ExpiresAt time.Time `json:"expires_at"`
 }
 
 func secret() string {
@@ -119,7 +118,7 @@ func (s *Service) requestCode(ctx context.Context, email string) (challenge, err
 		if s.reviewDisabled {
 			return challenge{}, ErrUnauthorized
 		}
-		return s.storeCode(ctx, reviewIdentity, "0000")
+		return s.storeCode(ctx, reviewIdentity, "000000")
 	}
 	if s.mailer == nil {
 		return challenge{}, errDelivery
@@ -153,7 +152,6 @@ func (s *Service) storeCode(ctx context.Context, email, code string) (challenge,
 	}
 
 	if email == reviewIdentity {
-		ticket.CodeLength = len(code)
 		return ticket, nil
 	}
 	// Do not hold a database connection while contacting SMTP.
