@@ -109,7 +109,7 @@ func TestОчередьИКомнатаВзаимоисключающие(t *tes
 func TestОднаКомандаОднаВерсияОдинРезультат(t *testing.T) {
 	s := New(testdb.New(t))
 	a, b, other := player(t, s, false), player(t, s, false), player(t, s, false)
-	g := room(t, s, a, b)
+	g := ratedGame(t, s, a, b)
 	if !g.Rated {
 		t.Fatal("two accounts must be rated")
 	}
@@ -178,7 +178,7 @@ func TestОднаКомандаОднаВерсияОдинРезультат(t 
 		t.Fatal(steps)
 	}
 	restored := steps[0].State
-	check(t, restored.Roll(steps[1].State.Dice))
+	check(t, restored.Roll(steps[1].State.Dice, steps[1].At))
 	check(t, restored.Play(m, steps[2].At))
 	restored.Lose(g.State.Winner.Other(), "resign")
 	if !reflect.DeepEqual(restored, *g.State) {
@@ -270,7 +270,7 @@ func TestПодборИРейтинговыйБот(t *testing.T) {
 	for _, id := range []string{b, c} {
 		cur, err := s.Current(ctx, id)
 		check(t, err)
-		if cur.Status != "active" || !cur.Game.Rated {
+		if cur.Status != "active" || !cur.Game.Rated || cur.Game.State.TurnSeconds != 10 {
 			t.Fatal(cur)
 		}
 	}
@@ -291,7 +291,7 @@ func TestПодборИРейтинговыйБот(t *testing.T) {
 	check(t, s.Pair(ctx))
 	cur, err = s.Current(ctx, a)
 	check(t, err)
-	if cur.Status != "active" || !cur.Game.Rated {
+	if cur.Status != "active" || !cur.Game.Rated || cur.Game.State.TurnSeconds != 10 {
 		t.Fatal(cur)
 	}
 	g := cur.Game
@@ -375,7 +375,7 @@ func TestЭмоцииИДоставкаПослеФиксации(t *testing.T) 
 func TestОткатИПовторКонфликтов(t *testing.T) {
 	s := New(testdb.New(t))
 	a, b := player(t, s, false), player(t, s, false)
-	g := room(t, s, a, b)
+	g := ratedGame(t, s, a, b)
 	c := Command{ID: key(), Type: "resign", GameID: g.ID, Version: g.Version}
 	rng := rand.New(rand.NewPCG(42, 1))
 	runs, _ := strconv.Atoi(os.Getenv("FC_RUNS_PG"))
@@ -458,7 +458,7 @@ func TestСхемаИНеизменяемостьИстории(t *testing.T) {
 	check(t, err)
 	var at time.Time
 	check(t, tx.QueryRow(ctx, "select started_at from games where id=$1", g.ID).Scan(&at))
-	if !at.Add(30 * time.Second).Equal(g.State.Deadline) {
+	if !at.Add(20 * time.Second).Equal(g.State.Deadline) {
 		t.Fatal(at, g.State.Deadline)
 	}
 }

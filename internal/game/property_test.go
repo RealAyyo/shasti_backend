@@ -150,7 +150,7 @@ func TestПартияБезНарушенийИПовторИстории(t *tes
 		}
 		end := s
 		s.Lose(White, "resigned")
-		if s.Roll([2]int{1, 1}) == nil || s.Timeout(s.Deadline) == nil || len(s.Legal()) > 0 || s != end {
+		if s.Roll([2]int{1, 1}, start) == nil || s.Timeout(s.Deadline) == nil || len(s.Legal()) > 0 || s != end {
 			t.Fatalf("seed %d: terminal state changed", seed)
 		}
 
@@ -187,7 +187,7 @@ type command struct {
 
 func (c command) apply(s *State) error {
 	if c.Dice != [2]int{} {
-		return s.Roll(c.Dice)
+		return s.Roll(c.Dice, c.Time)
 	}
 	if c.Move.To != "" {
 		return s.Play(c.Move, c.Time)
@@ -212,7 +212,7 @@ func FuzzНеверноеДействиеНеМеняетПартию(f *testing
 	f.Fuzz(func(t *testing.T, from, to string, a, b int) {
 		s := New(start)
 		before := s
-		err := s.Roll([2]int{a, b})
+		err := s.Roll([2]int{a, b}, start)
 		if a < 1 || b < 1 || a > 6 || b > 6 {
 			if err == nil || s != before {
 				t.Fatal("bad dice accepted")
@@ -242,7 +242,7 @@ func BenchmarkRollDice(b *testing.B) {
 
 func BenchmarkBotMove(b *testing.B) {
 	s := New(start)
-	if err := s.Roll([2]int{3, 3}); err != nil {
+	if err := s.Roll([2]int{3, 3}, start); err != nil {
 		b.Fatal(err)
 	}
 	for b.Loop() {

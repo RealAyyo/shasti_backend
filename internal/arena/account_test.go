@@ -71,7 +71,7 @@ func TestУдалениеПриЛюбомСостоянииИгрока(t *testi
 			}
 			var wins int
 			check(t, s.pool.QueryRow(ctx, "select wins from players where id=$1", b).Scan(&wins))
-			if wins != i%2 {
+			if wins != 0 {
 				t.Fatal("wrong number of rated wins", wins)
 			}
 		} else if id != "" {

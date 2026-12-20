@@ -49,8 +49,11 @@ func TestМобильнаяСессияНеМожетПодменитьСерв�
 	post("/v1/realtime/token", "{}", 200)
 	post("/v1/presence", "{}", 400)
 	post("/v1/presence", `{"online":true}`, 204)
-	for _, extra := range []string{`"player_id":"someone"`, `"dice":[6,6]`, `"rating":2200`, `"deadline":"2030-01-01"`} {
+	for _, extra := range []string{`"turn_seconds":10`, `"blitz":true`, `"player_id":"someone"`, `"dice":[6,6]`, `"rating":2200`, `"deadline":"2030-01-01"`} {
 		post("/v1/actions", fmt.Sprintf(`{"type":"queue","id":%q,%s}`, rand.Text(), extra), 400)
+	}
+	for _, value := range []string{"0", "null", "10.0", "9", "30", "-1", `"10"`, "true"} {
+		post("/v1/actions", fmt.Sprintf(`{"type":"create_room","id":%q,"turn_seconds":%s}`, rand.Text(), value), 400)
 	}
 	post("/v1/actions", `{"type":"queue"}{}`, 400)
 	post("/v1/actions", `{"type":"queue","id":"request-00000001","rated":true}`, 403)

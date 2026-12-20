@@ -14,12 +14,12 @@ func TestВсеРасстановкиИЧасы(t *testing.T) {
 	for range 1000 {
 		i, j, k := rng.IntN(3), rng.IntN(3), rng.IntN(3)
 		counts[i][j][k]++
-		s := NewPreparation(start, k == 1, k == 2)
+		s := NewPreparation(start, []int{20, 30, 10}[k])
 		before := s
 		if !s.Preparing || s.Board != [64]Piece{} || s.MoveNumber != 1 || s.Dice != [2]int{} || s.Deadline != start.Add(15*time.Second) || len(s.Legal()) != 0 {
 			t.Fatal(s)
 		}
-		if s.Roll([2]int{1, 1}) == nil || s.Play(Move{"A1", "B2"}, start) == nil || s.Timeout(s.Deadline) == nil || s.Reveal("unknown", "classic", start) == nil || s != before {
+		if s.Roll([2]int{1, 1}, start) == nil || s.Play(Move{"A1", "B2"}, start) == nil || s.Timeout(s.Deadline) == nil || s.Reveal("unknown", "classic", start) == nil || s != before {
 			t.Fatal("действие изменило подготовку")
 		}
 		now := start.Add(time.Duration(rng.IntN(17000)) * time.Millisecond)
@@ -55,7 +55,7 @@ func TestВсеРасстановкиИЧасы(t *testing.T) {
 }
 
 func TestПропущенныеРасстановки(t *testing.T) {
-	s := NewPreparation(start, false, false)
+	s := NewPreparation(start, 20)
 	if err := s.Reveal("", "", s.Deadline); err != nil {
 		t.Fatal(err)
 	}

@@ -44,7 +44,7 @@ func TestСогласованиеСтарта(t *testing.T) {
 	}
 	for _, enabled := range []bool{false, true} {
 		a := player(t, s, true)
-		must(t, s, a, Command{Type: "queue", Blitz: true, Formations: enabled})
+		must(t, s, a, Command{Type: "queue", Formations: enabled})
 		_, err := s.pool.Exec(ctx, "update seats set bot_after=now()-interval '1 second' where player_id=$1", a)
 		check(t, err)
 		check(t, s.Pair(ctx))
@@ -59,7 +59,7 @@ func TestСогласованиеСтарта(t *testing.T) {
 				t.Fatal("бот запланировал бросок")
 			}
 			must(t, s, a, Command{Type: "formation", GameID: g.ID, Formation: "attack"})
-			assertOpening(t, s, a, g.ID, 10)
+			assertOpening(t, s, a, g.ID, 20)
 		}
 	}
 }
@@ -124,7 +124,7 @@ func TestСкрытиеВыбораИВосстановление(t *testing.T) 
 	}
 	check(t, s.Presence(ctx, w, true))
 	must(t, s, k, Command{Type: "formation", GameID: g.ID, Version: g.Version, Formation: "fortress"})
-	open := assertOpening(t, s, w, g.ID, 30)
+	open := assertOpening(t, s, w, g.ID, 20)
 	if open.Version != g.Version+2 || open.State.Board[13] != game.WhitePawn || open.State.Board[57] != game.BlackPawn || must(t, s, w, c) != receipt {
 		t.Fatal(open)
 	}

@@ -35,7 +35,7 @@ func TestКомнатаОбновляетГотовностьИРейтинг(t 
 	start := must(t, s, b, Command{Type: "ready", GameID: r.GameID})
 	must(t, s, a, Command{Type: "resign", GameID: r.GameID, Version: start.Version})
 	v := view(t, s, b, r.GameID)
-	if v.player(a).Delta != -7 || v.player(b).Delta != 8 {
+	if v.Rated || v.player(a).Rating != 7 || v.player(a).Delta != 0 || v.player(b).Delta != 0 {
 		t.Fatal(v)
 	}
 	p, err := s.History(ctx, a, "", 1)
@@ -65,7 +65,7 @@ func TestТаймерСрабатываетРовноОдинРазПослеР�
 	}
 	wg.Wait()
 	current := view(t, s, a, g.ID)
-	if current.Version != g.Version+1 || current.State.Turn != game.Black || current.State.White.Timeouts != 1 || !current.State.Deadline.Equal(g.State.Deadline.Add(30*time.Second)) {
+	if current.Version != g.Version+1 || current.State.Turn != game.Black || current.State.White.Timeouts != 1 || !current.State.Deadline.Equal(g.State.Deadline.Add(20*time.Second)) {
 		t.Fatal(current)
 	}
 	current.State.MoveNumber = 120

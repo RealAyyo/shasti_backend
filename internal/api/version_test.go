@@ -25,11 +25,13 @@ func TestМинимальнаяСборка(t *testing.T) {
 		w := httptest.NewRecorder()
 		h.ServeHTTP(w, httptest.NewRequest("GET", fmt.Sprintf("/v1/version?platform=%s&build=%d", platform, build), nil))
 		var out struct {
-			Formations bool `json:"formations"`
-			Min        int  `json:"min_build"`
-			Required   bool `json:"update_required"`
+			Clocks     bool  `json:"turn_clocks"`
+			Blitz      *bool `json:"blitz"`
+			Formations bool  `json:"formations"`
+			Min        int   `json:"min_build"`
+			Required   bool  `json:"update_required"`
 		}
-		if w.Code != 200 || json.Unmarshal(w.Body.Bytes(), &out) != nil || !out.Formations || out.Min != minBuild || out.Required != (build < minBuild) {
+		if w.Code != 200 || json.Unmarshal(w.Body.Bytes(), &out) != nil || !out.Clocks || out.Blitz != nil || !out.Formations || out.Min != minBuild || out.Required != (build < minBuild) {
 			t.Fatal(build, w.Body.String())
 		}
 	}

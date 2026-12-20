@@ -19,7 +19,7 @@ func position(pieces map[string]Piece) State {
 
 func roll(t *testing.T, s *State, a, b int) {
 	t.Helper()
-	if err := s.Roll([2]int{a, b}); err != nil {
+	if err := s.Roll([2]int{a, b}, start); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -55,17 +55,17 @@ func TestНачальнаяРасстановкаИОдинБросок(t *testi
 	}
 	expectMoves(t, s)
 	before := s
-	if s.Play(Move{"D2", "E3"}, start) == nil || s.Roll([2]int{0, 6}) == nil || s.Roll([2]int{1, 7}) == nil || s != before {
+	if s.Play(Move{"D2", "E3"}, start) == nil || s.Roll([2]int{0, 6}, start) == nil || s.Roll([2]int{1, 7}, start) == nil || s != before {
 		t.Fatal("accepted invalid command")
 	}
 	roll(t, &s, 2, 5)
 	expectMoves(t, s, Move{"E1", "F2"}, Move{"B2", "A3"}, Move{"B2", "C3"}, Move{"D2", "C3"}, Move{"D2", "E3"})
 	before = s
-	if s.Roll([2]int{3, 3}) == nil || s.Play(Move{"D2", "E3"}, s.Deadline) == nil || s.Timeout(s.Deadline.Add(-time.Nanosecond)) == nil || s != before {
+	if s.Roll([2]int{3, 3}, start) == nil || s.Play(Move{"D2", "E3"}, s.Deadline) == nil || s.Timeout(s.Deadline.Add(-time.Nanosecond)) == nil || s != before {
 		t.Fatal("invalid command changed state")
 	}
 	play(t, &s, "D2", "E3")
-	if s.MoveNumber != 2 || s.Turn != Black || s.Dice != [2]int{} || s.Deadline != start.Add(39*time.Second) {
+	if s.MoveNumber != 2 || s.Turn != Black || s.Dice != [2]int{} || s.Deadline != start.Add(39*time.Second+650*time.Millisecond) {
 		t.Fatal(s)
 	}
 }
@@ -87,7 +87,7 @@ func TestВзятиеОбязательноСерияТойЖеФигурой(t 
 	deadline := s.Deadline
 	play(t, &s, "C3", "E5")
 	expectMoves(t, s, Move{"E5", "G3"})
-	if s.ForcedFrom != "E5" || s.Deadline != deadline || s.MoveNumber != 1 || s.Dice != [2]int{6, 6} {
+	if s.ForcedFrom != "E5" || s.Deadline != deadline.Add(3*time.Second) || s.MoveNumber != 1 || s.Dice != [2]int{6, 6} {
 		t.Fatal(s)
 	}
 	play(t, &s, "E5", "G3")
