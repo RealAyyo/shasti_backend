@@ -62,7 +62,7 @@ func (s State) Legal() []Move {
 }
 
 func (s *State) actions() []action {
-	if s.Reason != "" || s.Dice == [2]int{} {
+	if s.Preparing || s.Reason != "" || s.Dice == [2]int{} {
 		return nil
 	}
 	if forced := s.captures(); len(forced) > 0 || s.ForcedFrom != "" {

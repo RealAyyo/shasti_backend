@@ -75,8 +75,12 @@ func leaveBeforeDeletion(ctx context.Context, tx pgx.Tx, id string) error {
 	}
 	switch g.Status {
 	case "waiting":
-		_, err = g.lobby(ctx, tx, id, "cancel_room")
+		_, err = g.lobby(ctx, tx, id, Command{Type: "cancel_room"})
 	case "active":
+		if g.State.Preparing {
+			_, err = g.resignBeforeStart(ctx, tx, id)
+			return err
+		}
 		if err = g.act(id, Command{Type: "resign"}); err == nil {
 			_, err = g.save(ctx, tx, "resign")
 		}

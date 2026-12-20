@@ -24,6 +24,9 @@ var blitz string
 //go:embed accounts.sql
 var accounts string
 
+//go:embed formations.sql
+var formations string
+
 func Migrate(ctx context.Context, pool *pgxpool.Pool) error {
 	var validate bool
 	// READ COMMITTED refreshes the ledger after the transaction-scoped migration lock.
@@ -37,7 +40,7 @@ func Migrate(ctx context.Context, pool *pgxpool.Pool) error {
 		if _, err := tx.Exec(ctx, "create table if not exists schema_versions(version int primary key, digest bytea not null)"); err != nil {
 			return err
 		}
-		for i, sql := range []string{auth.Schema, games, social, blitz, accounts} {
+		for i, sql := range []string{auth.Schema, games, social, blitz, accounts, formations} {
 			digest := sha256.Sum256([]byte(sql))
 			var same bool
 			err := tx.QueryRow(ctx, "select digest=$2 from schema_versions where version=$1", i+1, digest[:]).Scan(&same)

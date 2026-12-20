@@ -32,18 +32,20 @@ type Service struct{ pool *pgxpool.Pool }
 func New(pool *pgxpool.Pool) *Service { return &Service{pool: pool} }
 
 type Command struct {
-	PlayerID string `json:"player_id,omitempty"`
-	InviteID string `json:"invite_id,omitempty"`
-	ID       string `json:"id"`
-	Type     string `json:"type"`
-	GameID   string `json:"game_id,omitempty"`
-	Version  int    `json:"version,omitempty"`
-	Rated    bool   `json:"rated,omitempty"`
-	Blitz    bool   `json:"blitz,omitempty"`
-	Code     string `json:"code,omitempty"`
-	From     string `json:"from,omitempty"`
-	To       string `json:"to,omitempty"`
-	Emotion  string `json:"emotion,omitempty"`
+	Formations bool   `json:"formations,omitempty"`
+	Formation  string `json:"formation,omitempty"`
+	PlayerID   string `json:"player_id,omitempty"`
+	InviteID   string `json:"invite_id,omitempty"`
+	ID         string `json:"id"`
+	Type       string `json:"type"`
+	GameID     string `json:"game_id,omitempty"`
+	Version    int    `json:"version,omitempty"`
+	Rated      bool   `json:"rated,omitempty"`
+	Blitz      bool   `json:"blitz,omitempty"`
+	Code       string `json:"code,omitempty"`
+	From       string `json:"from,omitempty"`
+	To         string `json:"to,omitempty"`
+	Emotion    string `json:"emotion,omitempty"`
 }
 
 type Receipt struct {
@@ -115,6 +117,9 @@ func (s *Service) Do(ctx context.Context, actor string, c Command) (Receipt, err
 }
 
 func execute(ctx context.Context, tx pgx.Tx, actor string, c Command) (Receipt, error) {
+	if c.Formations && c.Type != "queue" && c.Type != "ready" || c.Formation != "" && c.Type != "formation" {
+		return Receipt{}, ErrInvalid
+	}
 	if c.Blitz && (c.Type != "queue" || c.Rated) {
 		return Receipt{}, ErrInvalid
 	}
@@ -126,7 +131,7 @@ func execute(ctx context.Context, tx pgx.Tx, actor string, c Command) (Receipt, 
 	}
 	switch c.Type {
 	case "queue":
-		return Receipt{}, enqueue(ctx, tx, actor, c.Rated, c.Blitz)
+		return Receipt{}, enqueue(ctx, tx, actor, c.Rated, c.Blitz, c.Formations)
 	case "cancel_queue":
 		tag, err := tx.Exec(ctx, "delete from seats where game_id is null and player_id=$1", actor)
 		if err == nil && tag.RowsAffected() == 0 {
@@ -164,13 +169,22 @@ func execute(ctx context.Context, tx pgx.Tx, actor string, c Command) (Receipt, 
 		return Receipt{}, ErrConflict
 	}
 	if g.Status == "waiting" {
-		return g.lobby(ctx, tx, actor, c.Type)
+		return g.lobby(ctx, tx, actor, c)
+	}
+	if c.Type == "formation" {
+		return g.choose(ctx, tx, actor, c.Formation)
 	}
 	if c.Type == "emotion" {
 		return g.emote(ctx, tx, actor, c)
 	}
 	if c.Version != g.Version {
 		return Receipt{}, ErrConflict
+	}
+	if g.State.Preparing {
+		if c.Type != "resign" {
+			return Receipt{}, ErrConflict
+		}
+		return g.resignBeforeStart(ctx, tx, actor)
 	}
 	if err := g.act(actor, c); err != nil {
 		return Receipt{}, err

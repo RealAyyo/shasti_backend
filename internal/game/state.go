@@ -58,6 +58,7 @@ type Side struct {
 }
 
 type State struct {
+	Preparing   bool      `json:"preparing,omitempty"`
 	Board       [64]Piece `json:"board"` // A1, B1, ... H1, A2, ... H8.
 	White       Side      `json:"white"`
 	Black       Side      `json:"black"`
@@ -116,7 +117,7 @@ func (s *State) count(color Color) int {
 // Roll applies a server-generated pair or a recorded roll. The caller must
 // settle overdue timers before rolling. A double may prevent a blocked loss.
 func (s *State) Roll(dice [2]int) error {
-	if s.Reason != "" || s.Dice != [2]int{} {
+	if s.Preparing || s.Reason != "" || s.Dice != [2]int{} {
 		return errors.New("roll not allowed")
 	}
 	for _, die := range dice {
@@ -181,7 +182,7 @@ func (s *State) play(a action, now time.Time) {
 }
 
 func (s *State) Timeout(now time.Time) error {
-	if s.Reason != "" || now.Before(s.Deadline) {
+	if s.Preparing || s.Reason != "" || now.Before(s.Deadline) {
 		return errors.New("timeout not due")
 	}
 	side := s.current()

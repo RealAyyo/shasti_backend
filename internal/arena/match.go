@@ -12,11 +12,11 @@ import (
 	"golang.org/x/sync/errgroup"
 )
 
-func enqueue(ctx context.Context, tx pgx.Tx, actor string, rated, blitz bool) error {
+func enqueue(ctx context.Context, tx pgx.Tx, actor string, rated, blitz, formations bool) error {
 	delay := 20_000 + rand.IntN(10_001)
-	tag, err := tx.Exec(ctx, `insert into seats(player_id,rated,online_until,bot_after,blitz)
- select id,$2,now()+interval '15 seconds',now()+$3::int*interval '1 millisecond',$4
- from players where id=$1 and (email is not null or not $2)`, actor, rated, delay, blitz)
+	tag, err := tx.Exec(ctx, `insert into seats(player_id,rated,online_until,bot_after,blitz,formations)
+ select id,$2,now()+interval '15 seconds',now()+$3::int*interval '1 millisecond',$4,$5
+ from players where id=$1 and (email is not null or not $2)`, actor, rated, delay, blitz, formations)
 	if err == nil && tag.RowsAffected() == 0 {
 		return ErrGuest
 	}
@@ -146,9 +146,9 @@ func (s *Service) match(ctx context.Context, a, b ticket) error {
 
 func claim(ctx context.Context, tx pgx.Tx, t ticket) (Player, error) {
 	var p Player
-	err := tx.QueryRow(ctx, `select p.id,p.name,p.rating from players p join seats s on s.player_id=p.id
+	err := tx.QueryRow(ctx, `select p.id,p.name,p.rating,s.formations from players p join seats s on s.player_id=p.id
  where p.id=$1 and s.entered_at=$2 and s.game_id is null and s.online_until>clock_timestamp() and s.rated=$3 and s.blitz=$4
- for update of s skip locked`, t.ID, t.Since, t.Rated, t.Blitz).Scan(&p.ID, &p.Name, &p.Rating)
+ for update of s skip locked`, t.ID, t.Since, t.Rated, t.Blitz).Scan(&p.ID, &p.Name, &p.Rating, &p.formations)
 	return p, err
 }
 

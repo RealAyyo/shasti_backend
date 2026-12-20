@@ -47,8 +47,8 @@ func (g *View) join(ctx context.Context, tx pgx.Tx, actor string) (Receipt, erro
 	return g.save(ctx, tx, "join_room")
 }
 
-func (g *View) lobby(ctx context.Context, tx pgx.Tx, actor, action string) (Receipt, error) {
-	switch action {
+func (g *View) lobby(ctx context.Context, tx pgx.Tx, actor string, c Command) (Receipt, error) {
+	switch c.Type {
 	case "cancel_room":
 		g.Status = "canceled"
 	case "ready":
@@ -56,8 +56,8 @@ func (g *View) lobby(ctx context.Context, tx pgx.Tx, actor, action string) (Rece
 		if !p.until.After(g.now) || p.Ready {
 			return Receipt{}, ErrConflict
 		}
-		p.Ready = true
-		if _, err := tx.Exec(ctx, "update seats set ready=true where player_id=$1", actor); err != nil {
+		p.Ready, p.formations = true, c.Formations
+		if _, err := tx.Exec(ctx, "update seats set ready=true,formations=$2 where player_id=$1", actor, c.Formations); err != nil {
 			return Receipt{}, err
 		}
 		if g.Black.ID != "" && g.White.Ready && g.Black.Ready && g.White.until.After(g.now) && g.Black.until.After(g.now) {
@@ -74,7 +74,7 @@ func (g *View) lobby(ctx context.Context, tx pgx.Tx, actor, action string) (Rece
 	default:
 		return Receipt{}, ErrInvalid
 	}
-	return g.save(ctx, tx, action)
+	return g.save(ctx, tx, c.Type)
 }
 
 func (g *View) start(ctx context.Context, tx pgx.Tx, rated, blitz bool) (Receipt, error) {
@@ -89,6 +89,9 @@ func (g *View) start(ctx context.Context, tx pgx.Tx, rated, blitz bool) (Receipt
 	g.Rated = rated
 	g.Started = &g.now
 	g.Status = "active"
+	if (g.White.formations || g.White.bot) && (g.Black.formations || g.Black.bot) {
+		return g.prepare(ctx, tx, blitz)
+	}
 	state := game.NewMatch(g.now, rated, blitz)
 	g.State = &state
 	return g.save(ctx, tx, "start")

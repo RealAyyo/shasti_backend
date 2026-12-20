@@ -58,19 +58,23 @@ func (g *View) emote(ctx context.Context, tx pgx.Tx, actor string, c Command) (R
 
 func (g *View) receipt() Receipt { return Receipt{GameID: g.ID, Code: g.Code, Version: g.Version} }
 
+const insertStep = `insert into game_steps(game_id,version,kind,at,position)
+  values($1,$2,$3,$4,$5)`
+
 func (g *View) save(ctx context.Context, tx pgx.Tx, kind string) (Receipt, error) {
 	// All writes for a transition travel in a single database round trip.
 	var batch pgx.Batch
 	g.Version++
 	if g.State != nil {
+		g.Legal = g.legal()
+	}
+	if g.State != nil && !g.State.Preparing {
 		if g.State.Reason != "" {
 			g.Status = "finished"
 			g.Finished = &g.now
 			g.score(&batch)
 		}
-		g.Legal = g.State.Legal()
-		batch.Queue(`insert into game_steps(game_id,version,kind,at,position)
-  values($1,$2,$3,$4,$5)`, g.ID, g.Version, kind, g.now, g.State)
+		batch.Queue(insertStep, g.ID, g.Version, kind, g.now, g.State)
 	}
 	g.schedule()
 	batch.Queue(`update games set status=$2,version=$3,code=nullif($4,''),
@@ -117,7 +121,7 @@ func (g *View) schedule() {
 		return
 	}
 	at := g.State.Deadline
-	if g.turn().bot {
+	if !g.State.Preparing && g.turn().bot {
 		delay := 700 + rand.IntN(1700)
 		if g.State.Dice != [2]int{} && g.State.ForcedFrom == "" {
 			delay += 600 + rand.IntN(2700)
@@ -141,6 +145,10 @@ func (s *Service) Tick(ctx context.Context, id string) error {
 		}
 		loser, at := g.disconnect()
 		switch {
+		case g.State != nil && g.State.Preparing:
+			if !g.now.Before(g.State.Deadline) {
+				_, err = g.open(ctx, tx)
+			}
 		case !at.After(g.now) && (g.State == nil || !g.State.Deadline.Before(at)):
 			if g.State == nil {
 				g.Status = "canceled"

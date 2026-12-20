@@ -18,6 +18,8 @@ type Player struct {
 	Ready      bool   `json:"ready,omitempty"`
 	Deleted    bool   `json:"deleted,omitempty"`
 	bot, guest bool
+	formations bool
+	formation  string
 	until      time.Time
 }
 
@@ -32,7 +34,7 @@ type View struct {
 	State    *game.State `json:"state,omitempty"`
 	Winner   game.Color  `json:"winner,omitempty"`
 	Reason   string      `json:"reason,omitempty"`
-	Legal    []game.Move `json:"legal,omitempty"`
+	Legal    []game.Move `json:"legal,omitzero"`
 	Started  *time.Time  `json:"started_at,omitempty"`
 	Finished *time.Time  `json:"finished_at,omitempty"`
 	next     *time.Time
@@ -51,7 +53,8 @@ const columns = `select g.id,g.status,g.version,g.rated,coalesce(g.code,''),
  coalesce(g.white_id::text,''),coalesce(w.name,''),g.white_rating,g.white_delta,coalesce(w.is_bot,false),w.email is null,
  coalesce(g.black_id::text,''),coalesce(b.name,''),g.black_rating,g.black_delta,coalesce(b.is_bot,false),b.email is null,
  g.position,g.started_at,g.finished_at,g.next_at,
- coalesce(sw.ready and sw.online_until>now(),false),coalesce(sb.ready and sb.online_until>now(),false)
+ coalesce(sw.formation is not null or (sw.ready and sw.online_until>now()),false),
+ coalesce(sb.formation is not null or (sb.ready and sb.online_until>now()),false)
  from games g left join players w on w.id=g.white_id left join players b on b.id=g.black_id
  left join seats sw on sw.player_id=g.white_id and sw.game_id=g.id
  left join seats sb on sb.player_id=g.black_id and sb.game_id=g.id `
@@ -64,7 +67,7 @@ func scanGame(row pgx.Row) (View, error) {
 		&b.ID, &b.Name, &b.Rating, &b.Delta, &b.bot, &b.guest,
 		&g.State, &g.Started, &g.Finished, &g.next, &w.Ready, &b.Ready)
 	if err == nil && g.Status == "active" {
-		g.Legal = g.State.Legal()
+		g.Legal = g.legal()
 	}
 	if err == nil && (g.Status == "finished" || g.Status == "canceled") {
 		if w.ID == "" {
@@ -82,7 +85,7 @@ func lockGame(ctx context.Context, tx pgx.Tx, id string) (View, error) {
 	if err != nil {
 		return View{}, err
 	}
-	rows, err := tx.Query(ctx, `select player_id,online_until,ready from seats where game_id=$1 order by player_id for update`, id)
+	rows, err := tx.Query(ctx, `select player_id,online_until,ready,formations,coalesce(formation,'') from seats where game_id=$1 order by player_id for update`, id)
 	if err != nil {
 		return View{}, err
 	}
@@ -90,12 +93,14 @@ func lockGame(ctx context.Context, tx pgx.Tx, id string) (View, error) {
 	for rows.Next() {
 		var player string
 		var until time.Time
-		var ready bool
-		if err := rows.Scan(&player, &until, &ready); err != nil {
+		var ready, formations bool
+		var choice string
+		if err := rows.Scan(&player, &until, &ready, &formations, &choice); err != nil {
 			return View{}, err
 		}
 		p := g.player(player)
-		p.until, p.Ready = until, ready
+		p.until, p.Ready = until, ready || choice != ""
+		p.formations, p.formation = formations, choice
 	}
 	if err := rows.Err(); err != nil {
 		return View{}, err

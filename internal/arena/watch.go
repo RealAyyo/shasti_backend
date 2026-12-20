@@ -72,7 +72,10 @@ func (s *Service) Watch(ctx context.Context, viewer, owner string) (WatchSnapsho
 		if err != nil {
 			return err
 		}
-		g.Code, g.Legal = "", nil
+		g.Code = ""
+		if !g.State.Preparing {
+			g.Legal = nil
+		}
 		result.Game = g
 		_, err = tx.Exec(ctx, `insert into spectators values ($1,$2,$3,now()+interval '30 seconds')
  on conflict(viewer) do update set owner_id=excluded.owner_id,game_id=excluded.game_id,expires_at=excluded.expires_at`, viewer, owner, g.ID)

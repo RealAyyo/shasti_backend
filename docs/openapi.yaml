@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: SHASTI
-  version: 1.1.0
+  version: 1.2.0
   description: |
     Команды и снимки передаются по HTTP. Токен сессии действует 30 дней.
     Время в RFC 3339. Используйте UUID в нижнем регистре.
@@ -225,6 +225,8 @@ paths:
                 value: {"id":"f94c9b9d-4c5a-4b6c-883d-e4e1862c1603","type":"create_room"}
               join_room:
                 value: {"id":"f94c9b9d-4c5a-4b6c-883d-e4e1862c1604","type":"join_room","code":"00123456"}
+              formation:
+                value: {"id":"f94c9b9d-4c5a-4b6c-883d-e4e1862c1612","type":"formation","game_id":"14ac1a65-bef8-4dcf-80b8-209defaeacc9","formation":"attack"}
               ready:
                 value: {"id":"f94c9b9d-4c5a-4b6c-883d-e4e1862c1605","type":"ready","game_id":"14ac1a65-bef8-4dcf-80b8-209defaeacc9"}
               cancel_room:
@@ -504,12 +506,13 @@ components:
   schemas:
     Compatibility:
       type: object
-      required: [platform, min_build, update_required]
+      required: [platform, min_build, update_required, formations]
       properties:
         platform: {type: string, enum: [ios, android]}
         min_build: {type: integer, minimum: 1}
         update_required: {type: boolean}
         blitz: {type: boolean, description: Поддерживается очередь блица}
+        formations: {type: boolean, description: Поддерживается скрытый выбор расстановки}
     Contact:
       allOf:
         - {$ref: '#/components/schemas/Profile'}
@@ -648,6 +651,7 @@ components:
         - {$ref: '#/components/schemas/cancel_queueCommand'}
         - {$ref: '#/components/schemas/create_roomCommand'}
         - {$ref: '#/components/schemas/join_roomCommand'}
+        - {$ref: '#/components/schemas/formationCommand'}
         - {$ref: '#/components/schemas/readyCommand'}
         - {$ref: '#/components/schemas/cancel_roomCommand'}
         - {$ref: '#/components/schemas/rollCommand'}
@@ -673,6 +677,7 @@ components:
           cancel_queue: '#/components/schemas/cancel_queueCommand'
           create_room: '#/components/schemas/create_roomCommand'
           join_room: '#/components/schemas/join_roomCommand'
+          formation: '#/components/schemas/formationCommand'
           ready: '#/components/schemas/readyCommand'
           cancel_room: '#/components/schemas/cancel_roomCommand'
           roll: '#/components/schemas/rollCommand'
@@ -698,6 +703,7 @@ components:
       properties:
         id: {$ref: '#/components/schemas/CommandID'}
         type: {type: string, enum: [queue]}
+        formations: {type: boolean, default: false}
         rated: {type: boolean, default: false}
         blitz: {type: boolean, default: false, description: Блиц доступен только при rated=false}
       not:
@@ -734,7 +740,19 @@ components:
       properties:
         id: {$ref: '#/components/schemas/CommandID'}
         type: {type: string, enum: [ready]}
+        formations: {type: boolean, default: false}
         game_id: {$ref: '#/components/schemas/UUID'}
+    formationCommand:
+      type: object
+      description: Однократный выбор во время подготовки. Версия соперника не влияет на команду.
+      additionalProperties: false
+      required: [id, type, game_id, formation]
+      properties:
+        id: {$ref: '#/components/schemas/CommandID'}
+        type: {type: string, enum: [formation]}
+        game_id: {$ref: '#/components/schemas/UUID'}
+        formation: {type: string, enum: [classic, attack, fortress]}
+        version: {type: integer, description: Игнорируется только для выбора расстановки}
     cancel_roomCommand:
       type: object
       additionalProperties: false
@@ -824,7 +842,7 @@ components:
         name: {type: string}
         rating: {type: integer, minimum: 0, description: Рейтинг до начала игры}
         delta: {type: integer, description: Изменение рейтинга по итогам}
-        ready: {type: boolean, default: false}
+        ready: {type: boolean, default: false, description: В комнате подтверждает готовность к старту. Во время подготовки подтверждает фиксацию выбора.}
         deleted: {type: boolean, default: false, description: Удалённый участник. Не открывайте профиль по нулевому UUID.}
     Color: {type: string, enum: [white, black]}
     Reason: {type: string, enum: [elimination, blocked, timeout, disconnect, resign, move_limit]}
@@ -839,6 +857,7 @@ components:
       type: object
       required: [board, white, black, turn, deadline, dice, move_number, forced_from, winner, reason]
       properties:
+        preparing: {type: boolean, default: false, description: Идёт скрытый выбор расстановки до первого хода}
         board:
           type: array
           description: Клетки A1, B1, …, H8. Пустая строка означает отсутствие фигуры.
@@ -849,7 +868,7 @@ components:
         black: {$ref: '#/components/schemas/Side'}
         turn: {$ref: '#/components/schemas/Color'}
         turn_seconds: {type: integer, enum: [10, 20, 30], description: В старых партиях без поля ход длится 60 секунд}
-        deadline: {type: string, format: date-time, description: Общий срок хода и всех взятий}
+        deadline: {type: string, format: date-time, description: Срок подготовки или всего хода со взятиями}
         dice:
           description: До броска оба значения нулевые.
           type: array

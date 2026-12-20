@@ -190,8 +190,11 @@ CREATE TABLE shasti_snapshot.seats (
     ready boolean DEFAULT false NOT NULL,
     last_emotion timestamp with time zone,
     blitz boolean DEFAULT false NOT NULL,
+    formations boolean DEFAULT false NOT NULL,
+    formation text,
     CONSTRAINT seats_blitz_unrated CHECK ((NOT (blitz AND rated))),
-    CONSTRAINT seats_check CHECK (((game_id IS NULL) = (bot_after IS NOT NULL)))
+    CONSTRAINT seats_check CHECK (((game_id IS NULL) = (bot_after IS NOT NULL))),
+    CONSTRAINT seats_valid_formation CHECK (((formation IS NULL) OR ((game_id IS NOT NULL) AND (NOT ready) AND (formation = ANY (ARRAY['classic'::text, 'attack'::text, 'fortress'::text])))))
 );
 CREATE TABLE shasti_snapshot.sessions (
     token_hash bytea NOT NULL,
