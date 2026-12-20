@@ -58,32 +58,27 @@ type Side struct {
 }
 
 type State struct {
-	Preparing   bool      `json:"preparing,omitempty"`
-	Board       [64]Piece `json:"board"` // A1, B1, ... H1, A2, ... H8.
-	White       Side      `json:"white"`
-	Black       Side      `json:"black"`
-	Turn        Color     `json:"turn"`
-	TurnSeconds int       `json:"turn_seconds,omitempty"`
-	Deadline    time.Time `json:"deadline"`
-	Dice        [2]int    `json:"dice"`
-	MoveNumber  int       `json:"move_number"`
-	ForcedFrom  string    `json:"forced_from"`
-	Winner      Color     `json:"winner"`
-	Reason      string    `json:"reason"` // Empty while active. A draw has a reason and no winner.
+	Preparing    bool      `json:"preparing,omitempty"`
+	Board        [64]Piece `json:"board"` // A1, B1, ... H1, A2, ... H8.
+	White        Side      `json:"white"`
+	Black        Side      `json:"black"`
+	Turn         Color     `json:"turn"`
+	ClockVersion int       `json:"clock_version,omitempty"`
+	TurnSeconds  int       `json:"turn_seconds,omitempty"`
+	Deadline     time.Time `json:"deadline"`
+	Dice         [2]int    `json:"dice"`
+	MoveNumber   int       `json:"move_number"`
+	ForcedFrom   string    `json:"forced_from"`
+	Winner       Color     `json:"winner"`
+	Reason       string    `json:"reason"` // Empty while active. A draw has a reason and no winner.
 }
 
 func New(now time.Time) State {
-	return NewMatch(now, false, false)
+	return NewMatch(now, 20)
 }
 
 // NewMatch selects the clock on the server and freezes it in every position.
-func NewMatch(now time.Time, rated, blitz bool) State {
-	seconds := 20
-	if rated {
-		seconds = 30
-	} else if blitz {
-		seconds = 10
-	}
+func NewMatch(now time.Time, seconds int) State {
 	return State{
 		Board: [64]Piece{
 			0: WhitePawn, 2: WhitePawn, 4: WhitePawn, // A1 C1 E1
@@ -92,7 +87,7 @@ func NewMatch(now time.Time, rated, blitz bool) State {
 			57: BlackPawn, 59: BlackPawn, 61: BlackPawn, // B8 D8 F8
 		},
 		White: Side{Reserve: 7}, Black: Side{Reserve: 7},
-		Turn: White, MoveNumber: 1, TurnSeconds: seconds,
+		ClockVersion: 2, Turn: White, MoveNumber: 1, TurnSeconds: seconds,
 		Deadline: now.UTC().Add(time.Duration(seconds) * time.Second),
 	}
 }
@@ -116,7 +111,10 @@ func (s *State) count(color Color) int {
 
 // Roll applies a server-generated pair or a recorded roll. The caller must
 // settle overdue timers before rolling. A double may prevent a blocked loss.
-func (s *State) Roll(dice [2]int) error {
+func (s *State) Roll(dice [2]int, now time.Time) error {
+	if !now.Before(s.Deadline) {
+		return errors.New("turn expired")
+	}
 	if s.Preparing || s.Reason != "" || s.Dice != [2]int{} {
 		return errors.New("roll not allowed")
 	}
@@ -128,6 +126,8 @@ func (s *State) Roll(dice [2]int) error {
 	s.Dice = dice
 	if len(s.actions()) == 0 {
 		s.Lose(s.Turn, "blocked")
+	} else if s.ClockVersion == 2 {
+		s.Deadline = now.UTC().Add(time.Duration(s.TurnSeconds)*time.Second + 650*time.Millisecond)
 	}
 	return nil
 }
@@ -172,6 +172,9 @@ func (s *State) play(a action, now time.Time) {
 		if a.from != none && !a.piece.striker() {
 			s.ForcedFrom = squares[a.to]
 			if len(s.captures()) > 0 {
+				if s.ClockVersion == 2 {
+					s.Deadline = s.Deadline.Add(3 * time.Second)
+				}
 				return
 			}
 		}

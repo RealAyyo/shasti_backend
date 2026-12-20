@@ -122,18 +122,16 @@ func notifySocial(ctx context.Context, tx pgx.Tx, a, b, kind string) error {
 
 func invitation(ctx context.Context, tx pgx.Tx, a, b string, c Command) (Receipt, error) {
 	lo, hi := min(a, b), max(a, b)
+	seconds := c.TurnSeconds.seconds()
 	if c.Type == "rematch" {
 		if !uuid.MatchString(c.GameID) {
 			return Receipt{}, ErrInvalid
 		}
-		var played bool
-		err := tx.QueryRow(ctx, `select exists(select from games where id=$1 and status='finished'
- and least(white_id,black_id)=$2 and greatest(white_id,black_id)=$3)`, c.GameID, lo, hi).Scan(&played)
+		err := tx.QueryRow(ctx, `select case when position->>'turn_seconds'='10' then 10 else 20 end
+ from games where id=$1 and status='finished'
+ and least(white_id,black_id)=$2 and greatest(white_id,black_id)=$3`, c.GameID, lo, hi).Scan(&seconds)
 		if err != nil {
-			return Receipt{}, err
-		}
-		if !played {
-			return Receipt{}, ErrMissing
+			return Receipt{}, missing(err)
 		}
 	}
 	if c.Type == "invite" || c.Type == "rematch" {
@@ -141,10 +139,10 @@ func invitation(ctx context.Context, tx pgx.Tx, a, b string, c Command) (Receipt
 			return Receipt{}, err
 		}
 		var r Receipt
-		err := tx.QueryRow(ctx, `insert into invitations(lo,hi,sender)
- select lo,hi,$3 from friendships where lo=$1 and hi=$2 and accepted
+		err := tx.QueryRow(ctx, `insert into invitations(lo,hi,sender,turn_seconds)
+ select lo,hi,$3,$4 from friendships where lo=$1 and hi=$2 and accepted
  and not exists(select from seats where player_id in ($1,$2))
- on conflict(lo,hi) do nothing returning id`, lo, hi, a).Scan(&r.InviteID)
+ on conflict(lo,hi) do nothing returning id`, lo, hi, a, seconds).Scan(&r.InviteID)
 		if err == pgx.ErrNoRows {
 			return Receipt{}, ErrConflict
 		}
@@ -163,17 +161,17 @@ func invitation(ctx context.Context, tx pgx.Tx, a, b string, c Command) (Receipt
 	if c.Type == "cancel_invite" {
 		sender = a
 	}
-	tag, err := tx.Exec(ctx, `delete from invitations where lo=$1 and hi=$2 and sender=$3 and id=$4 and expires_at>clock_timestamp()`, lo, hi, sender, c.InviteID)
+	err := tx.QueryRow(ctx, `delete from invitations where lo=$1 and hi=$2 and sender=$3 and id=$4 and expires_at>clock_timestamp() returning turn_seconds`, lo, hi, sender, c.InviteID).Scan(&seconds)
+	if err == pgx.ErrNoRows {
+		return Receipt{}, ErrConflict
+	}
 	if err != nil {
 		return Receipt{}, err
-	}
-	if tag.RowsAffected() == 0 {
-		return Receipt{}, ErrConflict
 	}
 	if c.Type != "accept_invite" {
 		return Receipt{}, nil
 	}
-	r, err := createRoom(ctx, tx, b)
+	r, err := createRoom(ctx, tx, b, seconds)
 	if err != nil {
 		return Receipt{}, err
 	}
@@ -192,6 +190,7 @@ type Profile struct {
 	Losses int    `json:"losses"`
 }
 type Contact struct {
+	InviteTurnSeconds int `json:"invite_turn_seconds,omitempty"`
 	Profile
 	Relation string     `json:"relation"`
 	Status   string     `json:"status,omitempty"`
@@ -239,7 +238,7 @@ func (s *Service) Social(ctx context.Context, a string) ([]Contact, error) {
  when coalesce(s.online_until,d.until_at,'-infinity')<=now() then 'offline'
  when s.player_id is null then 'online' when s.game_id is null then 'searching'
  when g.status='active' then 'playing' else 'waiting' end,
- coalesce(i.id::text,''),coalesce(i.sender::text,''),i.expires_at
+ coalesce(i.id::text,''),coalesce(i.sender::text,''),i.expires_at,coalesce(i.turn_seconds,0)
  from links l join players p on p.id=l.peer
  left join invitations i on i.lo=least($1,l.peer) and i.hi=greatest($1,l.peer) and i.expires_at>now()
  left join idle_presence d on d.player_id=l.peer left join seats s on s.player_id=l.peer
@@ -249,7 +248,7 @@ func (s *Service) Social(ctx context.Context, a string) ([]Contact, error) {
 	}
 	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (Contact, error) {
 		var c Contact
-		err := row.Scan(&c.ID, &c.Name, &c.Rating, &c.Wins, &c.Losses, &c.Relation, &c.Status, &c.InviteID, &c.Sender, &c.Expires)
+		err := row.Scan(&c.ID, &c.Name, &c.Rating, &c.Wins, &c.Losses, &c.Relation, &c.Status, &c.InviteID, &c.Sender, &c.Expires, &c.InviteTurnSeconds)
 		return c, err
 	})
 }

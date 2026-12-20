@@ -31,21 +31,44 @@ type Service struct{ pool *pgxpool.Pool }
 
 func New(pool *pgxpool.Pool) *Service { return &Service{pool: pool} }
 
+// Zero means the field was omitted. Explicit zero and null are invalid.
+type TurnLimit int
+
+func (v *TurnLimit) UnmarshalJSON(raw []byte) error {
+	switch string(raw) {
+	case "10":
+		*v = 10
+	case "20":
+		*v = 20
+	default:
+		return ErrInvalid
+	}
+	return nil
+}
+
+func (v TurnLimit) seconds() int {
+	if v == 10 {
+		return 10
+	}
+	return 20
+}
+
 type Command struct {
-	Formations bool   `json:"formations,omitempty"`
-	Formation  string `json:"formation,omitempty"`
-	PlayerID   string `json:"player_id,omitempty"`
-	InviteID   string `json:"invite_id,omitempty"`
-	ID         string `json:"id"`
-	Type       string `json:"type"`
-	GameID     string `json:"game_id,omitempty"`
-	Version    int    `json:"version,omitempty"`
-	Rated      bool   `json:"rated,omitempty"`
-	Blitz      bool   `json:"blitz,omitempty"`
-	Code       string `json:"code,omitempty"`
-	From       string `json:"from,omitempty"`
-	To         string `json:"to,omitempty"`
-	Emotion    string `json:"emotion,omitempty"`
+	TurnSeconds TurnLimit `json:"turn_seconds,omitempty"`
+	Formations  bool      `json:"formations,omitempty"`
+	Formation   string    `json:"formation,omitempty"`
+	PlayerID    string    `json:"player_id,omitempty"`
+	InviteID    string    `json:"invite_id,omitempty"`
+	ID          string    `json:"id"`
+	Type        string    `json:"type"`
+	GameID      string    `json:"game_id,omitempty"`
+	Version     int       `json:"version,omitempty"`
+	Rated       bool      `json:"rated,omitempty"`
+	Blitz       bool      `json:"blitz,omitempty"`
+	Code        string    `json:"code,omitempty"`
+	From        string    `json:"from,omitempty"`
+	To          string    `json:"to,omitempty"`
+	Emotion     string    `json:"emotion,omitempty"`
 }
 
 type Receipt struct {
@@ -120,7 +143,14 @@ func execute(ctx context.Context, tx pgx.Tx, actor string, c Command) (Receipt, 
 	if c.Formations && c.Type != "queue" && c.Type != "ready" || c.Formation != "" && c.Type != "formation" {
 		return Receipt{}, ErrInvalid
 	}
-	if c.Blitz && (c.Type != "queue" || c.Rated) {
+	// Keep blitz in the command digest so old receipts remain replayable.
+	if c.Blitz {
+		return Receipt{}, ErrInvalid
+	}
+	if c.TurnSeconds != 0 && c.Type != "invite" && c.Type != "create_room" {
+		return Receipt{}, ErrInvalid
+	}
+	if c.TurnSeconds != 0 && c.TurnSeconds != 10 && c.TurnSeconds != 20 {
 		return Receipt{}, ErrInvalid
 	}
 	if c.Social() {
@@ -131,7 +161,7 @@ func execute(ctx context.Context, tx pgx.Tx, actor string, c Command) (Receipt, 
 	}
 	switch c.Type {
 	case "queue":
-		return Receipt{}, enqueue(ctx, tx, actor, c.Rated, c.Blitz, c.Formations)
+		return Receipt{}, enqueue(ctx, tx, actor, c.Rated, c.Formations)
 	case "cancel_queue":
 		tag, err := tx.Exec(ctx, "delete from seats where game_id is null and player_id=$1", actor)
 		if err == nil && tag.RowsAffected() == 0 {
@@ -139,7 +169,7 @@ func execute(ctx context.Context, tx pgx.Tx, actor string, c Command) (Receipt, 
 		}
 		return Receipt{}, err
 	case "create_room":
-		return createRoom(ctx, tx, actor)
+		return createRoom(ctx, tx, actor, c.TurnSeconds.seconds())
 	case "join_room":
 		if !roomCode.MatchString(c.Code) {
 			return Receipt{}, ErrInvalid

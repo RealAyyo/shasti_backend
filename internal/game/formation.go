@@ -17,8 +17,8 @@ func ValidFormation(name string) bool {
 	return ok
 }
 
-func NewPreparation(now time.Time, rated, blitz bool) State {
-	s := NewMatch(now, rated, blitz)
+func NewPreparation(now time.Time, seconds int) State {
+	s := NewMatch(now, seconds)
 	s.Board = [64]Piece{}
 	s.Preparing = true
 	s.Deadline = now.UTC().Add(15 * time.Second)

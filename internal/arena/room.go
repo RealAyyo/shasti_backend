@@ -11,14 +11,14 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-func createRoom(ctx context.Context, tx pgx.Tx, actor string) (Receipt, error) {
+func createRoom(ctx context.Context, tx pgx.Tx, actor string, seconds int) (Receipt, error) {
 	n, err := rand.Int(rand.Reader, big.NewInt(100_000_000))
 	if err != nil {
 		return Receipt{}, err
 	}
 	r := Receipt{Code: fmt.Sprintf("%08d", n), Version: 1}
-	err = tx.QueryRow(ctx, `insert into games(status,code,white_id,white_rating,version)
- select 'waiting',$2,id,rating,1 from players where id=$1 returning id`, actor, r.Code).Scan(&r.GameID)
+	err = tx.QueryRow(ctx, `insert into games(status,code,white_id,white_rating,version,room_turn_seconds)
+ select 'waiting',$2,id,rating,1,$3 from players where id=$1 returning id`, actor, r.Code, seconds).Scan(&r.GameID)
 	if err != nil {
 		return Receipt{}, err
 	}
@@ -40,7 +40,7 @@ func (g *View) join(ctx context.Context, tx pgx.Tx, actor string) (Receipt, erro
 	if err := seat(ctx, tx, actor, g.ID); err != nil {
 		return Receipt{}, err
 	}
-	err := tx.QueryRow(ctx, "select id,name,rating,email is null from players where id=$1", actor).Scan(&g.Black.ID, &g.Black.Name, &g.Black.Rating, &g.Black.guest)
+	err := tx.QueryRow(ctx, "select id,name,rating from players where id=$1", actor).Scan(&g.Black.ID, &g.Black.Name, &g.Black.Rating)
 	if err != nil {
 		return Receipt{}, err
 	}
@@ -63,13 +63,13 @@ func (g *View) lobby(ctx context.Context, tx pgx.Tx, actor string, c Command) (R
 		if g.Black.ID != "" && g.White.Ready && g.Black.Ready && g.White.until.After(g.now) && g.Black.until.After(g.now) {
 			// A creator may have taken the seat while an earlier game's result
 			// was committing. Snapshot both profiles only after holding both seats.
-			err := tx.QueryRow(ctx, `select w.rating,b.rating,w.email is null,b.email is null
+			err := tx.QueryRow(ctx, `select w.rating,b.rating
 			from players w, players b where w.id=$1 and b.id=$2`, g.White.ID, g.Black.ID).
-				Scan(&g.White.Rating, &g.Black.Rating, &g.White.guest, &g.Black.guest)
+				Scan(&g.White.Rating, &g.Black.Rating)
 			if err != nil {
 				return Receipt{}, err
 			}
-			return g.start(ctx, tx, !g.White.guest && !g.Black.guest, false)
+			return g.start(ctx, tx, false, g.TurnSeconds)
 		}
 	default:
 		return Receipt{}, ErrInvalid
@@ -77,7 +77,7 @@ func (g *View) lobby(ctx context.Context, tx pgx.Tx, actor string, c Command) (R
 	return g.save(ctx, tx, c.Type)
 }
 
-func (g *View) start(ctx context.Context, tx pgx.Tx, rated, blitz bool) (Receipt, error) {
+func (g *View) start(ctx context.Context, tx pgx.Tx, rated bool, seconds int) (Receipt, error) {
 	if game.RandomColor() == game.Black {
 		g.White, g.Black = g.Black, g.White
 	}
@@ -89,10 +89,11 @@ func (g *View) start(ctx context.Context, tx pgx.Tx, rated, blitz bool) (Receipt
 	g.Rated = rated
 	g.Started = &g.now
 	g.Status = "active"
+	g.TurnSeconds = 0
 	if (g.White.formations || g.White.bot) && (g.Black.formations || g.Black.bot) {
-		return g.prepare(ctx, tx, blitz)
+		return g.prepare(ctx, tx, seconds)
 	}
-	state := game.NewMatch(g.now, rated, blitz)
+	state := game.NewMatch(g.now, seconds)
 	g.State = &state
 	return g.save(ctx, tx, "start")
 }

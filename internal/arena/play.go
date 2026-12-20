@@ -23,7 +23,7 @@ func (g *View) act(actor string, c Command) error {
 	}
 	switch c.Type {
 	case "roll":
-		if g.State.Roll(game.RollDice()) != nil {
+		if g.State.Roll(game.RollDice(), g.now) != nil {
 			return ErrConflict
 		}
 	case "move":

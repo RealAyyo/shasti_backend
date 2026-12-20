@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: SHASTI
-  version: 1.2.0
+  version: 1.3.0
   description: |
     Команды и снимки передаются по HTTP. Токен сессии действует 30 дней.
     Время в RFC 3339. Используйте UUID в нижнем регистре.
@@ -506,12 +506,12 @@ components:
   schemas:
     Compatibility:
       type: object
-      required: [platform, min_build, update_required, formations]
+      required: [platform, min_build, update_required, formations, turn_clocks]
       properties:
         platform: {type: string, enum: [ios, android]}
         min_build: {type: integer, minimum: 1}
         update_required: {type: boolean}
-        blitz: {type: boolean, description: Поддерживается очередь блица}
+        turn_clocks: {type: boolean, description: Выбор лимита комнаты и раздельные сроки броска и действия}
         formations: {type: boolean, description: Поддерживается скрытый выбор расстановки}
     Contact:
       allOf:
@@ -522,6 +522,7 @@ components:
             relation: {type: string, enum: [friend, incoming, outgoing, blocked]}
             status: {type: string, enum: [online, offline, searching, waiting, playing]}
             invite_id: {$ref: '#/components/schemas/UUID'}
+            invite_turn_seconds: {type: integer, enum: [10, 20]}
             invite_from: {$ref: '#/components/schemas/UUID'}
             expires_at: {type: string, format: date-time}
     Privacy:
@@ -705,12 +706,6 @@ components:
         type: {type: string, enum: [queue]}
         formations: {type: boolean, default: false}
         rated: {type: boolean, default: false}
-        blitz: {type: boolean, default: false, description: Блиц доступен только при rated=false}
-      not:
-        required: [rated, blitz]
-        properties:
-          rated: {enum: [true]}
-          blitz: {enum: [true]}
     cancel_queueCommand:
       type: object
       additionalProperties: false
@@ -725,6 +720,7 @@ components:
       properties:
         id: {$ref: '#/components/schemas/CommandID'}
         type: {type: string, enum: [create_room]}
+        turn_seconds: {type: integer, enum: [10, 20], default: 20}
     join_roomCommand:
       type: object
       additionalProperties: false
@@ -824,7 +820,6 @@ components:
             status: {type: string, enum: [queue]}
             since: {type: string, format: date-time}
             rated: {type: boolean, default: false}
-            blitz: {type: boolean, default: false}
         - type: object
           required: [status, game]
           properties:
@@ -867,8 +862,9 @@ components:
         white: {$ref: '#/components/schemas/Side'}
         black: {$ref: '#/components/schemas/Side'}
         turn: {$ref: '#/components/schemas/Color'}
-        turn_seconds: {type: integer, enum: [10, 20, 30], description: В старых партиях без поля ход длится 60 секунд}
-        deadline: {type: string, format: date-time, description: Срок подготовки или всего хода со взятиями}
+        clock_version: {type: integer, enum: [2], description: Отсутствует у старых партий с общим таймером}
+        turn_seconds: {type: integer, enum: [10, 20, 30, 60], description: В старых партиях без поля ход длится 60 секунд}
+        deadline: {type: string, format: date-time, description: Конец подготовки или текущего окна броска или действия}
         dice:
           description: До броска оба значения нулевые.
           type: array
@@ -904,6 +900,7 @@ components:
           required: [status]
           properties:
             status: {type: string, enum: [waiting, active, finished, canceled]}
+            turn_seconds: {type: integer, enum: [10, 20], description: Лимит ожидающей комнаты}
             code: {$ref: '#/components/schemas/RoomCode'}
             state: {$ref: '#/components/schemas/State'}
             legal: {type: array, items: {$ref: '#/components/schemas/Move'}, description: Доступные действия стороны хода после броска}
@@ -1025,6 +1022,7 @@ components:
       properties:
         id: {$ref: '#/components/schemas/CommandID'}
         type: {type: string, enum: [invite]}
+        turn_seconds: {type: integer, enum: [10, 20], default: 20}
         player_id: {$ref: '#/components/schemas/UUID'}
     accept_inviteCommand:
       type: object

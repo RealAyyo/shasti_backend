@@ -17,41 +17,41 @@ type Player struct {
 	Delta      int    `json:"delta"`
 	Ready      bool   `json:"ready,omitempty"`
 	Deleted    bool   `json:"deleted,omitempty"`
-	bot, guest bool
+	bot        bool
 	formations bool
 	formation  string
 	until      time.Time
 }
 
 type View struct {
-	ID       string      `json:"id"`
-	Status   string      `json:"status"`
-	Version  int         `json:"version"`
-	Rated    bool        `json:"rated"`
-	Code     string      `json:"code,omitempty"`
-	White    Player      `json:"white"`
-	Black    Player      `json:"black"`
-	State    *game.State `json:"state,omitempty"`
-	Winner   game.Color  `json:"winner,omitempty"`
-	Reason   string      `json:"reason,omitempty"`
-	Legal    []game.Move `json:"legal,omitzero"`
-	Started  *time.Time  `json:"started_at,omitempty"`
-	Finished *time.Time  `json:"finished_at,omitempty"`
-	next     *time.Time
-	now      time.Time
+	TurnSeconds int         `json:"turn_seconds,omitempty"`
+	ID          string      `json:"id"`
+	Status      string      `json:"status"`
+	Version     int         `json:"version"`
+	Rated       bool        `json:"rated"`
+	Code        string      `json:"code,omitempty"`
+	White       Player      `json:"white"`
+	Black       Player      `json:"black"`
+	State       *game.State `json:"state,omitempty"`
+	Winner      game.Color  `json:"winner,omitempty"`
+	Reason      string      `json:"reason,omitempty"`
+	Legal       []game.Move `json:"legal,omitzero"`
+	Started     *time.Time  `json:"started_at,omitempty"`
+	Finished    *time.Time  `json:"finished_at,omitempty"`
+	next        *time.Time
+	now         time.Time
 }
 
 type Current struct {
 	Status string     `json:"status"`
 	Rated  bool       `json:"rated,omitempty"`
-	Blitz  bool       `json:"blitz,omitempty"`
 	Since  *time.Time `json:"since,omitempty"`
 	Game   *View      `json:"game,omitempty"`
 }
 
-const columns = `select g.id,g.status,g.version,g.rated,coalesce(g.code,''),
- coalesce(g.white_id::text,''),coalesce(w.name,''),g.white_rating,g.white_delta,coalesce(w.is_bot,false),w.email is null,
- coalesce(g.black_id::text,''),coalesce(b.name,''),g.black_rating,g.black_delta,coalesce(b.is_bot,false),b.email is null,
+const columns = `select g.id,g.status,case when g.status='waiting' then coalesce(g.room_turn_seconds,20) else 0 end,g.version,g.rated,coalesce(g.code,''),
+ coalesce(g.white_id::text,''),coalesce(w.name,''),g.white_rating,g.white_delta,coalesce(w.is_bot,false),
+ coalesce(g.black_id::text,''),coalesce(b.name,''),g.black_rating,g.black_delta,coalesce(b.is_bot,false),
  g.position,g.started_at,g.finished_at,g.next_at,
  coalesce(sw.formation is not null or (sw.ready and sw.online_until>now()),false),
  coalesce(sb.formation is not null or (sb.ready and sb.online_until>now()),false)
@@ -62,9 +62,9 @@ const columns = `select g.id,g.status,g.version,g.rated,coalesce(g.code,''),
 func scanGame(row pgx.Row) (View, error) {
 	var g View
 	w, b := &g.White, &g.Black
-	err := row.Scan(&g.ID, &g.Status, &g.Version, &g.Rated, &g.Code,
-		&w.ID, &w.Name, &w.Rating, &w.Delta, &w.bot, &w.guest,
-		&b.ID, &b.Name, &b.Rating, &b.Delta, &b.bot, &b.guest,
+	err := row.Scan(&g.ID, &g.Status, &g.TurnSeconds, &g.Version, &g.Rated, &g.Code,
+		&w.ID, &w.Name, &w.Rating, &w.Delta, &w.bot,
+		&b.ID, &b.Name, &b.Rating, &b.Delta, &b.bot,
 		&g.State, &g.Started, &g.Finished, &g.next, &w.Ready, &b.Ready)
 	if err == nil && g.Status == "active" {
 		g.Legal = g.legal()
@@ -135,7 +135,7 @@ func (s *Service) Game(ctx context.Context, actor, id string) (View, error) {
 func (s *Service) Current(ctx context.Context, actor string) (Current, error) {
 	var c Current
 	var id *string
-	err := s.pool.QueryRow(ctx, "select game_id,rated,blitz,entered_at from seats where player_id=$1", actor).Scan(&id, &c.Rated, &c.Blitz, &c.Since)
+	err := s.pool.QueryRow(ctx, "select game_id,rated,entered_at from seats where player_id=$1", actor).Scan(&id, &c.Rated, &c.Since)
 	if err == pgx.ErrNoRows {
 		return Current{Status: "idle"}, nil
 	}

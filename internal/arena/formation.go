@@ -20,8 +20,8 @@ func (g *View) legal() []game.Move {
 	return moves
 }
 
-func (g *View) prepare(ctx context.Context, tx pgx.Tx, blitz bool) (Receipt, error) {
-	state := game.NewPreparation(g.now, g.Rated, blitz)
+func (g *View) prepare(ctx context.Context, tx pgx.Tx, seconds int) (Receipt, error) {
+	state := game.NewPreparation(g.now, seconds)
 	g.State = &state
 	for _, p := range []*Player{&g.White, &g.Black} {
 		if p.bot {

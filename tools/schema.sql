@@ -83,6 +83,7 @@ CREATE TABLE shasti_snapshot.games (
     next_at timestamp with time zone,
     started_at timestamp with time zone,
     finished_at timestamp with time zone,
+    room_turn_seconds integer,
     CONSTRAINT games_black_rating_check CHECK ((black_rating >= 0)),
     CONSTRAINT games_check CHECK ((white_id <> black_id)),
     CONSTRAINT games_check1 CHECK (((status = ANY (ARRAY['active'::text, 'finished'::text])) = ("position" IS NOT NULL))),
@@ -90,6 +91,7 @@ CREATE TABLE shasti_snapshot.games (
     CONSTRAINT games_check4 CHECK (((status = 'finished'::text) = (finished_at IS NOT NULL))),
     CONSTRAINT games_code_check CHECK ((code ~ '^[0-9]{8}$'::text)),
     CONSTRAINT games_participants CHECK ((((status <> ALL (ARRAY['waiting'::text, 'active'::text])) OR (white_id IS NOT NULL)) AND ((status <> 'active'::text) OR (black_id IS NOT NULL)) AND (("position" IS NULL) OR (started_at IS NOT NULL)))),
+    CONSTRAINT games_room_turn_seconds_check CHECK ((room_turn_seconds = ANY (ARRAY[10, 20]))),
     CONSTRAINT games_status_check CHECK ((status = ANY (ARRAY['waiting'::text, 'active'::text, 'finished'::text, 'canceled'::text]))),
     CONSTRAINT games_version_check CHECK ((version > 0)),
     CONSTRAINT games_white_rating_check CHECK ((white_rating >= 0))
@@ -104,7 +106,9 @@ CREATE TABLE shasti_snapshot.invitations (
     sender uuid NOT NULL,
     id uuid DEFAULT gen_random_uuid() NOT NULL,
     expires_at timestamp with time zone DEFAULT (clock_timestamp() + '00:01:00'::interval) NOT NULL,
-    CONSTRAINT invitations_check CHECK (((sender = lo) OR (sender = hi)))
+    turn_seconds integer DEFAULT 20 NOT NULL,
+    CONSTRAINT invitations_check CHECK (((sender = lo) OR (sender = hi))),
+    CONSTRAINT invitations_turn_seconds_check CHECK ((turn_seconds = ANY (ARRAY[10, 20])))
 );
 CREATE TABLE shasti_snapshot.outbox (
     id bigint NOT NULL,
