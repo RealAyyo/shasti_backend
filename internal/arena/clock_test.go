@@ -2,9 +2,11 @@ package arena
 
 import (
 	"errors"
+	"sync"
 	"testing"
 	"time"
 
+	"github.com/RealAyyo/shasti_backend/internal/game"
 	"github.com/RealAyyo/shasti_backend/internal/testdb"
 )
 
@@ -94,5 +96,40 @@ func TestЛимитКомнатыПоКоду(t *testing.T) {
 	g := view(t, s, b, r.GameID)
 	if g.Rated || !g.State.Preparing || g.State.TurnSeconds != 10 || g.State.Deadline.Sub(*g.Started) != 15*time.Second {
 		t.Fatal(g)
+	}
+}
+
+func TestГонкаВзятияСПовторомИТаймером(t *testing.T) {
+	s := New(testdb.New(t))
+	a, b := player(t, s, false), player(t, s, false)
+	g := room(t, s, a, b)
+	g.State.Board = [64]game.Piece{0: game.WhitePawn, 9: game.BlackPawn, 27: game.BlackPawn}
+	g.State.Dice = [2]int{1, 2}
+	_, err := s.pool.Exec(ctx, "update games set position=$1 where id=$2", g.State, g.ID)
+	check(t, err)
+	c := Command{Type: "move", ID: key(), GameID: g.ID, Version: g.Version, From: "A1", To: "C3"}
+	var wg sync.WaitGroup
+	start := make(chan struct{})
+	for range 4 {
+		wg.Go(func() {
+			<-start
+			if err := s.Tick(ctx, g.ID); err != nil {
+				t.Error(err)
+			}
+		})
+		wg.Go(func() {
+			<-start
+			r, err := s.Do(ctx, g.White.ID, c)
+			if err != nil || r.Version != g.Version+1 {
+				t.Error(r, err)
+			}
+		})
+	}
+	close(start)
+	wg.Wait()
+	after := view(t, s, b, g.ID)
+	want := g.State.Deadline.Add(3 * time.Second)
+	if after.Version != g.Version+1 || after.State.ForcedFrom != "C3" || !after.State.Deadline.Equal(want) || !after.next.Equal(want) {
+		t.Fatal(after)
 	}
 }
