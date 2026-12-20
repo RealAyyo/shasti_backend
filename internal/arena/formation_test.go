@@ -45,7 +45,7 @@ func TestСогласованиеСтарта(t *testing.T) {
 	for _, enabled := range []bool{false, true} {
 		a := player(t, s, true)
 		must(t, s, a, Command{Type: "queue", Blitz: true, Formations: enabled})
-		_, err := s.pool.Exec(ctx, "update seats set bot_after=now() where player_id=$1", a)
+		_, err := s.pool.Exec(ctx, "update seats set bot_after=now()-interval '1 second' where player_id=$1", a)
 		check(t, err)
 		check(t, s.Pair(ctx))
 		c, err := s.Current(ctx, a)
