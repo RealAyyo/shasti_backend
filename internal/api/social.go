@@ -32,7 +32,7 @@ func version(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusServiceUnavailable)
 		return
 	}
-	respond(w, map[string]any{"platform": platform, "min_build": minimum, "update_required": build < minimum}, nil)
+	respond(w, map[string]any{"platform": platform, "min_build": minimum, "update_required": build < minimum, "blitz": true}, nil)
 }
 
 func socialRoutes(route func(string, endpoint), svc *arena.Service, rt *realtime.Client) {

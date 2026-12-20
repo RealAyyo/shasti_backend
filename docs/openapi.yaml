@@ -20,6 +20,25 @@ servers:
 security:
   - SessionBearer: []
 paths:
+  /v1/privacy-policy:
+    get:
+      operationId: defaultPrivacyPolicy
+      summary: Перейти к русской версии политики
+      security: []
+      responses:
+        '302': {description: Перенаправление на /v1/privacy-policy/ru}
+  /v1/privacy-policy/{lang}:
+    get:
+      operationId: getPrivacyPolicy
+      summary: Открыть политику конфиденциальности в браузере
+      security: []
+      parameters:
+        - {name: lang, in: path, required: true, schema: {type: string, enum: [ru, en]}}
+      responses:
+        '200':
+          description: HTML без авторизации
+          content: {text/html: {schema: {type: string}}}
+        '404': {description: Неизвестный язык}
   /v1/auth/guest:
     post:
       operationId: createGuest
@@ -68,6 +87,26 @@ paths:
         '429': {$ref: '#/components/responses/Limited'}
         '500': {$ref: '#/components/responses/Internal'}
   /v1/me:
+    delete:
+      operationId: deleteAccount
+      summary: Удалить свой гостевой или зарегистрированный аккаунт
+      description: Доступно до выбора ника. Активная партия заканчивается сдачей, все сессии отзываются.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [confirm]
+              properties:
+                confirm: {type: boolean, enum: [true]}
+      responses:
+        '204': {description: Аккаунт удалён}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '429': {$ref: '#/components/responses/Limited'}
+        '500': {$ref: '#/components/responses/Internal'}
     get:
       operationId: getMe
       summary: Получить собственный профиль
@@ -86,6 +125,35 @@ paths:
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Guest'}
         '409': {$ref: '#/components/responses/Conflict'}
+        '429': {$ref: '#/components/responses/Limited'}
+        '500': {$ref: '#/components/responses/Internal'}
+  /v1/players/{id}/reports:
+    post:
+      operationId: reportPlayer
+      summary: Отправить приватную жалобу на другого игрока
+      description: До 10 новых жалоб за 24 часа. Повтор открытой жалобы по той же причине и партии возвращает 204.
+      parameters:
+        - {name: id, in: path, required: true, schema: {$ref: '#/components/schemas/UUID'}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [reason]
+              properties:
+                reason: {type: string, enum: [abuse, inappropriate_name, cheating, spam, other]}
+                game_id:
+                  description: Только общая активная или завершённая партия с этим игроком
+                  allOf: [{$ref: '#/components/schemas/UUID'}]
+                comment: {type: string, maxLength: 500, description: Обязателен для other}
+      responses:
+        '204': {description: Принято}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Guest'}
+        '404': {$ref: '#/components/responses/NotFound'}
         '429': {$ref: '#/components/responses/Limited'}
         '500': {$ref: '#/components/responses/Internal'}
   /v1/players/{id}:
@@ -164,7 +232,7 @@ paths:
               roll:
                 value: {"id":"f94c9b9d-4c5a-4b6c-883d-e4e1862c1607","type":"roll","game_id":"14ac1a65-bef8-4dcf-80b8-209defaeacc9","version":4}
               move:
-                value: {"id":"f94c9b9d-4c5a-4b6c-883d-e4e1862c1608","type":"move","game_id":"14ac1a65-bef8-4dcf-80b8-209defaeacc9","version":5,"from":"A1","to":"B2"}
+                value: {"id":"f94c9b9d-4c5a-4b6c-883d-e4e1862c1608","type":"move","game_id":"14ac1a65-bef8-4dcf-80b8-209defaeacc9","version":5,"from":"D2","to":"E3"}
               resign:
                 value: {"id":"f94c9b9d-4c5a-4b6c-883d-e4e1862c1609","type":"resign","game_id":"14ac1a65-bef8-4dcf-80b8-209defaeacc9","version":6}
               emotion:
@@ -441,6 +509,7 @@ components:
         platform: {type: string, enum: [ios, android]}
         min_build: {type: integer, minimum: 1}
         update_required: {type: boolean}
+        blitz: {type: boolean, description: Поддерживается очередь блица}
     Contact:
       allOf:
         - {$ref: '#/components/schemas/Profile'}
@@ -630,6 +699,12 @@ components:
         id: {$ref: '#/components/schemas/CommandID'}
         type: {type: string, enum: [queue]}
         rated: {type: boolean, default: false}
+        blitz: {type: boolean, default: false, description: Блиц доступен только при rated=false}
+      not:
+        required: [rated, blitz]
+        properties:
+          rated: {enum: [true]}
+          blitz: {enum: [true]}
     cancel_queueCommand:
       type: object
       additionalProperties: false
@@ -731,6 +806,7 @@ components:
             status: {type: string, enum: [queue]}
             since: {type: string, format: date-time}
             rated: {type: boolean, default: false}
+            blitz: {type: boolean, default: false}
         - type: object
           required: [status, game]
           properties:
@@ -749,6 +825,7 @@ components:
         rating: {type: integer, minimum: 0, description: Рейтинг до начала игры}
         delta: {type: integer, description: Изменение рейтинга по итогам}
         ready: {type: boolean, default: false}
+        deleted: {type: boolean, default: false, description: Удалённый участник. Не открывайте профиль по нулевому UUID.}
     Color: {type: string, enum: [white, black]}
     Reason: {type: string, enum: [elimination, blocked, timeout, disconnect, resign, move_limit]}
     Side:
@@ -771,6 +848,7 @@ components:
         white: {$ref: '#/components/schemas/Side'}
         black: {$ref: '#/components/schemas/Side'}
         turn: {$ref: '#/components/schemas/Color'}
+        turn_seconds: {type: integer, enum: [10, 20, 30], description: В старых партиях без поля ход длится 60 секунд}
         deadline: {type: string, format: date-time, description: Общий срок хода и всех взятий}
         dice:
           description: До броска оба значения нулевые.

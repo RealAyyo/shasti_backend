@@ -65,7 +65,7 @@ func TestТаймерСрабатываетРовноОдинРазПослеР�
 	}
 	wg.Wait()
 	current := view(t, s, a, g.ID)
-	if current.Version != g.Version+1 || current.State.Turn != game.Black || current.State.White.Timeouts != 1 || !current.State.Deadline.Equal(g.State.Deadline.Add(time.Minute)) {
+	if current.Version != g.Version+1 || current.State.Turn != game.Black || current.State.White.Timeouts != 1 || !current.State.Deadline.Equal(g.State.Deadline.Add(30*time.Second)) {
 		t.Fatal(current)
 	}
 	current.State.MoveNumber = 120

@@ -12,11 +12,11 @@ import (
 	"golang.org/x/sync/errgroup"
 )
 
-func enqueue(ctx context.Context, tx pgx.Tx, actor string, rated bool) error {
+func enqueue(ctx context.Context, tx pgx.Tx, actor string, rated, blitz bool) error {
 	delay := 20_000 + rand.IntN(10_001)
-	tag, err := tx.Exec(ctx, `insert into seats(player_id,rated,online_until,bot_after)
- select id,$2,now()+interval '15 seconds',now()+$3::int*interval '1 millisecond'
- from players where id=$1 and (email is not null or not $2)`, actor, rated, delay)
+	tag, err := tx.Exec(ctx, `insert into seats(player_id,rated,online_until,bot_after,blitz)
+ select id,$2,now()+interval '15 seconds',now()+$3::int*interval '1 millisecond',$4
+ from players where id=$1 and (email is not null or not $2)`, actor, rated, delay, blitz)
 	if err == nil && tag.RowsAffected() == 0 {
 		return ErrGuest
 	}
@@ -26,7 +26,7 @@ func enqueue(ctx context.Context, tx pgx.Tx, actor string, rated bool) error {
 type ticket struct {
 	ID           string
 	Rating       int
-	Rated        bool
+	Rated, Blitz bool
 	Since, After time.Time
 	Blocked      []string
 }
@@ -45,7 +45,7 @@ func fits(a, b int, since, now time.Time) bool {
 // Always match the earliest compatible pair first. Only unmatched tickets
 // are eligible for a fallback. The oldest of the two sets the rating range.
 func (s *Service) Pair(ctx context.Context) error {
-	rows, err := s.pool.Query(ctx, `select s.player_id,p.rating,s.rated,s.entered_at,s.bot_after,
+	rows, err := s.pool.Query(ctx, `select s.player_id,p.rating,s.rated,s.blitz,s.entered_at,s.bot_after,
  array(select target::text from blocks where actor=s.player_id union all select actor::text from blocks where target=s.player_id)
  from seats s join players p on p.id=s.player_id where s.game_id is null and s.online_until>now()
  order by s.entered_at,s.player_id`)
@@ -66,7 +66,8 @@ func (s *Service) Pair(ctx context.Context) error {
 		partner := -1
 		for j := i + 1; j < len(queue); j++ {
 			b := queue[j]
-			if b.ID != "" && a.Rated == b.Rated && !slices.Contains(a.Blocked, b.ID) && fits(a.Rating, b.Rating, a.Since, now) {
+			if b.ID != "" && a.Rated == b.Rated && a.Blitz == b.Blitz &&
+				!slices.Contains(a.Blocked, b.ID) && fits(a.Rating, b.Rating, a.Since, now) {
 				partner = j
 				break
 			}
@@ -138,7 +139,7 @@ func (s *Service) match(ctx context.Context, a, b ticket) error {
 		if err != nil {
 			return err
 		}
-		_, err = g.start(ctx, tx, a.Rated)
+		_, err = g.start(ctx, tx, a.Rated, a.Blitz)
 		return err
 	})
 }
@@ -146,8 +147,8 @@ func (s *Service) match(ctx context.Context, a, b ticket) error {
 func claim(ctx context.Context, tx pgx.Tx, t ticket) (Player, error) {
 	var p Player
 	err := tx.QueryRow(ctx, `select p.id,p.name,p.rating from players p join seats s on s.player_id=p.id
- where p.id=$1 and s.entered_at=$2 and s.game_id is null and s.online_until>clock_timestamp() and s.rated=$3
- for update of s skip locked`, t.ID, t.Since, t.Rated).Scan(&p.ID, &p.Name, &p.Rating)
+ where p.id=$1 and s.entered_at=$2 and s.game_id is null and s.online_until>clock_timestamp() and s.rated=$3 and s.blitz=$4
+ for update of s skip locked`, t.ID, t.Since, t.Rated, t.Blitz).Scan(&p.ID, &p.Name, &p.Rating)
 	return p, err
 }
 

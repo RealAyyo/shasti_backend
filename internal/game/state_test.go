@@ -46,23 +46,26 @@ func expectMoves(t *testing.T, s State, expected ...Move) {
 
 func TestНачальнаяРасстановкаИОдинБросок(t *testing.T) {
 	s := New(start)
-	want := [64]Piece{0: WhitePawn, 2: WhitePawn, 4: WhitePawn, 57: BlackPawn, 59: BlackPawn, 61: BlackPawn}
-	if s.Board != want || s.Turn != White || s.White != (Side{Reserve: 9}) || s.White != s.Black || s.MoveNumber != 1 || s.Deadline != start.Add(time.Minute) {
+	want := [64]Piece{
+		0: WhitePawn, 2: WhitePawn, 4: WhitePawn, 9: WhitePawn, 11: WhitePawn,
+		50: BlackPawn, 52: BlackPawn, 57: BlackPawn, 59: BlackPawn, 61: BlackPawn,
+	}
+	if s.Board != want || s.Turn != White || s.White != (Side{Reserve: 7}) || s.White != s.Black || s.MoveNumber != 1 || s.Deadline != start.Add(20*time.Second) {
 		t.Fatal(s)
 	}
 	expectMoves(t, s)
 	before := s
-	if s.Play(Move{"A1", "B2"}, start) == nil || s.Roll([2]int{0, 6}) == nil || s.Roll([2]int{1, 7}) == nil || s != before {
+	if s.Play(Move{"D2", "E3"}, start) == nil || s.Roll([2]int{0, 6}) == nil || s.Roll([2]int{1, 7}) == nil || s != before {
 		t.Fatal("accepted invalid command")
 	}
 	roll(t, &s, 2, 5)
-	expectMoves(t, s, Move{"A1", "B2"}, Move{"C1", "B2"}, Move{"C1", "D2"}, Move{"E1", "D2"}, Move{"E1", "F2"})
+	expectMoves(t, s, Move{"E1", "F2"}, Move{"B2", "A3"}, Move{"B2", "C3"}, Move{"D2", "C3"}, Move{"D2", "E3"})
 	before = s
-	if s.Roll([2]int{3, 3}) == nil || s.Play(Move{"A1", "B2"}, s.Deadline) == nil || s.Timeout(s.Deadline.Add(-time.Nanosecond)) == nil || s != before {
+	if s.Roll([2]int{3, 3}) == nil || s.Play(Move{"D2", "E3"}, s.Deadline) == nil || s.Timeout(s.Deadline.Add(-time.Nanosecond)) == nil || s != before {
 		t.Fatal("invalid command changed state")
 	}
-	play(t, &s, "A1", "B2")
-	if s.MoveNumber != 2 || s.Turn != Black || s.Dice != [2]int{} || s.Deadline != start.Add(119*time.Second) {
+	play(t, &s, "D2", "E3")
+	if s.MoveNumber != 2 || s.Turn != Black || s.Dice != [2]int{} || s.Deadline != start.Add(39*time.Second) {
 		t.Fatal(s)
 	}
 }
@@ -148,7 +151,7 @@ func TestДублиВыходИБлокировка(t *testing.T) {
 		if i == 3 {
 			want = WhiteStriker
 		}
-		if s.White.Reserve != 8 || s.White.StrikerUsed != (i == 3) || s.Board[4] != want || s.Turn != Black {
+		if s.White.Reserve != 6 || s.White.StrikerUsed != (i == 3) || s.Board[4] != want || s.Turn != Black {
 			t.Fatal(s)
 		}
 	}
@@ -172,7 +175,7 @@ func TestДублиВыходИБлокировка(t *testing.T) {
 		t.Fatal(s.Legal())
 	}
 	play(t, &s, "", "E1")
-	if s.Board[4] != WhitePawn || s.White.Reserve != 8 || s.Winner != White {
+	if s.Board[4] != WhitePawn || s.White.Reserve != 6 || s.Winner != White {
 		t.Fatal(s)
 	}
 }
@@ -196,7 +199,7 @@ func TestТаймаутСохраняетВзятияИУчитываетсяР�
 	if err := s.Timeout(deadline.Add(2 * time.Second)); err != nil {
 		t.Fatal(err)
 	}
-	if s.Board[27] != "" || s.Board[36] != WhitePawn || s.ForcedFrom != "" || s.Turn != Black || s.White.Timeouts != 2 || s.Deadline != deadline.Add(time.Minute) {
+	if s.Board[27] != "" || s.Board[36] != WhitePawn || s.ForcedFrom != "" || s.Turn != Black || s.White.Timeouts != 2 || s.Deadline != deadline.Add(20*time.Second) {
 		t.Fatal(s)
 	}
 	roll(t, &s, 4, 5)

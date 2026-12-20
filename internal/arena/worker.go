@@ -90,6 +90,7 @@ func (s *Service) due(ctx context.Context) error {
 func (s *Service) cleanup(ctx context.Context) error {
 	_, err := s.pool.Exec(ctx, `delete from idle_presence where until_at<now(); delete from sessions where expires_at<now();
  delete from email_codes where expires_at<now();
+ delete from player_reports where created_at<now()-interval '90 days';
  delete from receipts where created_at<now()-interval '7 days'`)
 	return err
 }

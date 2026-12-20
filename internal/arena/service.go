@@ -39,6 +39,7 @@ type Command struct {
 	GameID   string `json:"game_id,omitempty"`
 	Version  int    `json:"version,omitempty"`
 	Rated    bool   `json:"rated,omitempty"`
+	Blitz    bool   `json:"blitz,omitempty"`
 	Code     string `json:"code,omitempty"`
 	From     string `json:"from,omitempty"`
 	To       string `json:"to,omitempty"`
@@ -114,6 +115,9 @@ func (s *Service) Do(ctx context.Context, actor string, c Command) (Receipt, err
 }
 
 func execute(ctx context.Context, tx pgx.Tx, actor string, c Command) (Receipt, error) {
+	if c.Blitz && (c.Type != "queue" || c.Rated) {
+		return Receipt{}, ErrInvalid
+	}
 	if c.Social() {
 		return socialCommand(ctx, tx, actor, c)
 	}
@@ -122,7 +126,7 @@ func execute(ctx context.Context, tx pgx.Tx, actor string, c Command) (Receipt, 
 	}
 	switch c.Type {
 	case "queue":
-		return Receipt{}, enqueue(ctx, tx, actor, c.Rated)
+		return Receipt{}, enqueue(ctx, tx, actor, c.Rated, c.Blitz)
 	case "cancel_queue":
 		tag, err := tx.Exec(ctx, "delete from seats where game_id is null and player_id=$1", actor)
 		if err == nil && tag.RowsAffected() == 0 {

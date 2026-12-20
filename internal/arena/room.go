@@ -69,7 +69,7 @@ func (g *View) lobby(ctx context.Context, tx pgx.Tx, actor, action string) (Rece
 			if err != nil {
 				return Receipt{}, err
 			}
-			return g.start(ctx, tx, !g.White.guest && !g.Black.guest)
+			return g.start(ctx, tx, !g.White.guest && !g.Black.guest, false)
 		}
 	default:
 		return Receipt{}, ErrInvalid
@@ -77,7 +77,7 @@ func (g *View) lobby(ctx context.Context, tx pgx.Tx, actor, action string) (Rece
 	return g.save(ctx, tx, action)
 }
 
-func (g *View) start(ctx context.Context, tx pgx.Tx, rated bool) (Receipt, error) {
+func (g *View) start(ctx context.Context, tx pgx.Tx, rated, blitz bool) (Receipt, error) {
 	if game.RandomColor() == game.Black {
 		g.White, g.Black = g.Black, g.White
 	}
@@ -89,7 +89,7 @@ func (g *View) start(ctx context.Context, tx pgx.Tx, rated bool) (Receipt, error
 	g.Rated = rated
 	g.Started = &g.now
 	g.Status = "active"
-	state := game.New(g.now)
+	state := game.NewMatch(g.now, rated, blitz)
 	g.State = &state
 	return g.save(ctx, tx, "start")
 }

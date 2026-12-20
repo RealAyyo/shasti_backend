@@ -458,7 +458,7 @@ func TestСхемаИНеизменяемостьИстории(t *testing.T) {
 	check(t, err)
 	var at time.Time
 	check(t, tx.QueryRow(ctx, "select started_at from games where id=$1", g.ID).Scan(&at))
-	if !at.Add(time.Minute).Equal(g.State.Deadline) {
+	if !at.Add(30 * time.Second).Equal(g.State.Deadline) {
 		t.Fatal(at, g.State.Deadline)
 	}
 }

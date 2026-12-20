@@ -21,7 +21,7 @@ func (s *Service) device(w http.ResponseWriter, r *http.Request) {
 		reply(w, nil, err)
 		return
 	}
-	hash, err := bearerHash(r)
+	hash, err := BearerHash(r)
 	if err != nil {
 		reply(w, nil, err)
 		return

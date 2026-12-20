@@ -79,7 +79,7 @@ func (s *Service) exchange(w http.ResponseWriter, r *http.Request) {
 	var hash []byte
 	if len(r.Header.Values("Authorization")) > 0 {
 		var err error
-		hash, err = bearerHash(r)
+		hash, err = BearerHash(r)
 		if err != nil {
 			reply(w, nil, err)
 			return
@@ -90,7 +90,7 @@ func (s *Service) exchange(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Service) logout(w http.ResponseWriter, r *http.Request) {
-	hash, err := bearerHash(r)
+	hash, err := BearerHash(r)
 	if err == nil {
 		_, err = s.pool.Exec(r.Context(), "DELETE FROM sessions WHERE token_hash=$1", hash)
 	}
@@ -102,7 +102,7 @@ func (s *Service) logout(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Service) me(w http.ResponseWriter, r *http.Request) {
-	hash, err := bearerHash(r)
+	hash, err := BearerHash(r)
 	if err != nil {
 		reply(w, nil, err)
 		return

@@ -79,7 +79,9 @@ func digest(data string) []byte {
 	return hash[:]
 }
 
-func bearerHash(r *http.Request) ([]byte, error) {
+// BearerHash extracts a credential for operations that check the session
+// inside their own transaction. A valid encoding alone grants no access.
+func BearerHash(r *http.Request) ([]byte, error) {
 	scheme, value, ok := strings.Cut(r.Header.Get("Authorization"), " ")
 	if !ok || !strings.EqualFold(scheme, "Bearer") || len(value) != 43 {
 		return nil, ErrUnauthorized
@@ -92,7 +94,7 @@ func (s *Service) Authenticate(r *http.Request) (string, error) {
 }
 
 func (s *Service) authenticate(r *http.Request, allowIncomplete bool) (string, error) {
-	hash, err := bearerHash(r)
+	hash, err := BearerHash(r)
 	if err != nil {
 		return "", err
 	}

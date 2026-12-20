@@ -10,10 +10,9 @@ import (
 type Color string
 
 const (
-	White        Color = "white"
-	Black        Color = "black"
-	turnDuration       = time.Minute
-	turnLimit          = 120
+	White     Color = "white"
+	Black     Color = "black"
+	turnLimit       = 120
 )
 
 func (c Color) Other() Color {
@@ -59,23 +58,41 @@ type Side struct {
 }
 
 type State struct {
-	Board      [64]Piece `json:"board"` // A1, B1, ... H1, A2, ... H8.
-	White      Side      `json:"white"`
-	Black      Side      `json:"black"`
-	Turn       Color     `json:"turn"`
-	Deadline   time.Time `json:"deadline"`
-	Dice       [2]int    `json:"dice"`
-	MoveNumber int       `json:"move_number"`
-	ForcedFrom string    `json:"forced_from"`
-	Winner     Color     `json:"winner"`
-	Reason     string    `json:"reason"` // Empty while active. A draw has a reason and no winner.
+	Board       [64]Piece `json:"board"` // A1, B1, ... H1, A2, ... H8.
+	White       Side      `json:"white"`
+	Black       Side      `json:"black"`
+	Turn        Color     `json:"turn"`
+	TurnSeconds int       `json:"turn_seconds,omitempty"`
+	Deadline    time.Time `json:"deadline"`
+	Dice        [2]int    `json:"dice"`
+	MoveNumber  int       `json:"move_number"`
+	ForcedFrom  string    `json:"forced_from"`
+	Winner      Color     `json:"winner"`
+	Reason      string    `json:"reason"` // Empty while active. A draw has a reason and no winner.
 }
 
 func New(now time.Time) State {
+	return NewMatch(now, false, false)
+}
+
+// NewMatch selects the clock on the server and freezes it in every position.
+func NewMatch(now time.Time, rated, blitz bool) State {
+	seconds := 20
+	if rated {
+		seconds = 30
+	} else if blitz {
+		seconds = 10
+	}
 	return State{
-		Board: [64]Piece{0: WhitePawn, 2: WhitePawn, 4: WhitePawn, 57: BlackPawn, 59: BlackPawn, 61: BlackPawn},
-		White: Side{Reserve: 9}, Black: Side{Reserve: 9},
-		Turn: White, MoveNumber: 1, Deadline: now.UTC().Add(turnDuration),
+		Board: [64]Piece{
+			0: WhitePawn, 2: WhitePawn, 4: WhitePawn, // A1 C1 E1
+			9: WhitePawn, 11: WhitePawn, // B2 D2
+			50: BlackPawn, 52: BlackPawn, // C7 E7
+			57: BlackPawn, 59: BlackPawn, 61: BlackPawn, // B8 D8 F8
+		},
+		White: Side{Reserve: 7}, Black: Side{Reserve: 7},
+		Turn: White, MoveNumber: 1, TurnSeconds: seconds,
+		Deadline: now.UTC().Add(time.Duration(seconds) * time.Second),
 	}
 }
 
@@ -194,7 +211,12 @@ func (s *State) endTurn(at time.Time) {
 	}
 	s.Turn = s.Turn.Other()
 	s.MoveNumber++
-	s.Deadline = at.UTC().Add(turnDuration)
+	seconds := s.TurnSeconds
+	if seconds == 0 {
+		// Matches created before clocks were introduced keep their original minute.
+		seconds = 60
+	}
+	s.Deadline = at.UTC().Add(time.Duration(seconds) * time.Second)
 }
 
 func (s *State) Lose(loser Color, reason string) {

@@ -121,14 +121,14 @@ func TestТретийПропускВажнееЛимитаХодов(t *testing
 func TestДедлайнНеЗависитОтЧасовогоПояса(t *testing.T) {
 	local := start.In(time.FixedZone("MSK", 3*3600))
 	state := New(local)
-	if state.Deadline != start.Add(time.Minute) {
+	if state.Deadline != start.Add(20*time.Second) {
 		t.Fatal(state.Deadline)
 	}
 	roll(t, &state, 1, 2)
-	if err := state.Play(Move{"A1", "B2"}, local.Add(time.Second)); err != nil {
+	if err := state.Play(Move{"D2", "E3"}, local.Add(time.Second)); err != nil {
 		t.Fatal(err)
 	}
-	if state.Deadline != start.Add(61*time.Second) {
+	if state.Deadline != start.Add(21*time.Second) {
 		t.Fatal(state.Deadline)
 	}
 }

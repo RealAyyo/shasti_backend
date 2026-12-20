@@ -16,6 +16,7 @@ type Player struct {
 	Rating     int    `json:"rating"`
 	Delta      int    `json:"delta"`
 	Ready      bool   `json:"ready,omitempty"`
+	Deleted    bool   `json:"deleted,omitempty"`
 	bot, guest bool
 	until      time.Time
 }
@@ -41,16 +42,17 @@ type View struct {
 type Current struct {
 	Status string     `json:"status"`
 	Rated  bool       `json:"rated,omitempty"`
+	Blitz  bool       `json:"blitz,omitempty"`
 	Since  *time.Time `json:"since,omitempty"`
 	Game   *View      `json:"game,omitempty"`
 }
 
 const columns = `select g.id,g.status,g.version,g.rated,coalesce(g.code,''),
- g.white_id,w.name,g.white_rating,g.white_delta,w.is_bot,w.email is null,
+ coalesce(g.white_id::text,''),coalesce(w.name,''),g.white_rating,g.white_delta,coalesce(w.is_bot,false),w.email is null,
  coalesce(g.black_id::text,''),coalesce(b.name,''),g.black_rating,g.black_delta,coalesce(b.is_bot,false),b.email is null,
  g.position,g.started_at,g.finished_at,g.next_at,
  coalesce(sw.ready and sw.online_until>now(),false),coalesce(sb.ready and sb.online_until>now(),false)
- from games g join players w on w.id=g.white_id left join players b on b.id=g.black_id
+ from games g left join players w on w.id=g.white_id left join players b on b.id=g.black_id
  left join seats sw on sw.player_id=g.white_id and sw.game_id=g.id
  left join seats sb on sb.player_id=g.black_id and sb.game_id=g.id `
 
@@ -63,6 +65,14 @@ func scanGame(row pgx.Row) (View, error) {
 		&g.State, &g.Started, &g.Finished, &g.next, &w.Ready, &b.Ready)
 	if err == nil && g.Status == "active" {
 		g.Legal = g.State.Legal()
+	}
+	if err == nil && (g.Status == "finished" || g.Status == "canceled") {
+		if w.ID == "" {
+			*w = deletedPlayer()
+		}
+		if b.ID == "" && g.Status == "finished" {
+			*b = deletedPlayer()
+		}
 	}
 	return g, missing(err)
 }
@@ -120,7 +130,7 @@ func (s *Service) Game(ctx context.Context, actor, id string) (View, error) {
 func (s *Service) Current(ctx context.Context, actor string) (Current, error) {
 	var c Current
 	var id *string
-	err := s.pool.QueryRow(ctx, "select game_id,rated,entered_at from seats where player_id=$1", actor).Scan(&id, &c.Rated, &c.Since)
+	err := s.pool.QueryRow(ctx, "select game_id,rated,blitz,entered_at from seats where player_id=$1", actor).Scan(&id, &c.Rated, &c.Blitz, &c.Since)
 	if err == pgx.ErrNoRows {
 		return Current{Status: "idle"}, nil
 	}

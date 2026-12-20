@@ -23,6 +23,29 @@ type endpoint func(*http.Request, string) (any, error)
 func Handler(pool *pgxpool.Pool, users *auth.Service, svc *arena.Service, rt *realtime.Client) http.Handler {
 	mux := http.NewServeMux()
 	users.RegisterRoutes(mux)
+	mux.HandleFunc("GET /v1/privacy-policy/{lang}", privacyPolicy)
+	mux.HandleFunc("GET /v1/privacy-policy", func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, "/v1/privacy-policy/ru", http.StatusFound)
+	})
+	mux.HandleFunc("DELETE /v1/me", func(w http.ResponseWriter, r *http.Request) {
+		hash, err := auth.BearerHash(r)
+		if err != nil {
+			respond(w, nil, err)
+			return
+		}
+		var body struct {
+			Confirm bool `json:"confirm"`
+		}
+		if !decode(r, &body) || !body.Confirm {
+			respond(w, nil, arena.ErrInvalid)
+			return
+		}
+		err = svc.DeleteAccount(r.Context(), hash)
+		if errors.Is(err, arena.ErrMissing) {
+			err = auth.ErrUnauthorized
+		}
+		respond(w, nil, err)
+	})
 	mux.HandleFunc("GET /v1/version", version)
 	mux.HandleFunc("GET /health", func(w http.ResponseWriter, r *http.Request) {
 		ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
@@ -44,6 +67,17 @@ func Handler(pool *pgxpool.Pool, users *auth.Service, svc *arena.Service, rt *re
 		})
 	}
 	socialRoutes(route, svc, rt)
+	var reports limit.Window
+	route("POST /v1/players/{id}/reports", func(r *http.Request, actor string) (any, error) {
+		if !reports.Allow(actor, 30) {
+			return nil, arena.ErrLimited
+		}
+		var report arena.Report
+		if !decode(r, &report) {
+			return nil, arena.ErrInvalid
+		}
+		return nil, svc.Report(r.Context(), actor, r.PathValue("id"), report)
+	})
 	var joins, social limit.Window
 	route("POST /v1/actions", func(r *http.Request, id string) (any, error) {
 		var c arena.Command

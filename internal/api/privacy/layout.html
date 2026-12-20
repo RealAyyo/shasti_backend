@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="{{.Lang}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{template "title"}} · SHASTI</title>
+<link rel="alternate" hreflang="ru" href="/v1/privacy-policy/ru">
+<link rel="alternate" hreflang="en" href="/v1/privacy-policy/en">
+<style>
+*{box-sizing:border-box}
+body{margin:auto;padding:0 clamp(20px,5vw,64px);max-width:880px;background:#faf9f5;color:#182f2c;font:17px/1.65 system-ui,sans-serif}
+header,footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:24px 0}
+header{border-bottom:1px solid #cad6cf}header strong{letter-spacing:.18em;font-size:18px}
+a{color:#086552;text-underline-offset:.2em}a:focus-visible{outline:3px solid #c16529;outline-offset:4px}
+h1,h2{line-height:1.15;letter-spacing:-.03em;text-wrap:balance}
+h1{font-size:clamp(28px,5vw,48px);margin:14px 0 30px;overflow-wrap:anywhere;hyphens:auto}
+h2{font-size:1.35rem;margin:36px 0 10px}
+p{margin:0 0 1em}li{margin:8px 0}ul{padding-left:1.3em}
+time{display:block;color:#546960;font-size:14px;margin-top:40px}
+aside{padding:18px 22px;background:#e4efe8;border-radius:12px;margin:20px 0}
+footer{border-top:1px solid #cad6cf;margin-top:36px;font-size:15px}
+</style>
+</head>
+<body>
+<header>
+<strong>SHASTI</strong>
+{{if eq .Lang "ru"}}<a lang="en" hreflang="en" href="/v1/privacy-policy/en">English</a>{{else}}<a lang="ru" hreflang="ru" href="/v1/privacy-policy/ru">Русский</a>{{end}}
+</header>
+<main>
+<time datetime="2026-12-20">{{if eq .Lang "ru"}}Редакция от 20 декабря 2026 г.{{else}}Last updated December 20, 2026{{end}}</time>
+<h1>{{template "title"}}</h1>
+{{template "body" .}}
+</main>
+<footer><span>{{.Operator}}</span><a href="mailto:i@shasti.ru">i@shasti.ru</a></footer>
+</body>
+</html>

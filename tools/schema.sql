@@ -71,7 +71,7 @@ CREATE TABLE shasti_snapshot.games (
     id uuid DEFAULT gen_random_uuid() NOT NULL,
     status text NOT NULL,
     code text,
-    white_id uuid NOT NULL,
+    white_id uuid,
     black_id uuid,
     white_rating integer NOT NULL,
     black_rating integer DEFAULT 0 NOT NULL,
@@ -86,10 +86,10 @@ CREATE TABLE shasti_snapshot.games (
     CONSTRAINT games_black_rating_check CHECK ((black_rating >= 0)),
     CONSTRAINT games_check CHECK ((white_id <> black_id)),
     CONSTRAINT games_check1 CHECK (((status = ANY (ARRAY['active'::text, 'finished'::text])) = ("position" IS NOT NULL))),
-    CONSTRAINT games_check2 CHECK ((("position" IS NULL) OR ((black_id IS NOT NULL) AND (started_at IS NOT NULL)))),
     CONSTRAINT games_check3 CHECK (((status = 'active'::text) = (next_at IS NOT NULL))),
     CONSTRAINT games_check4 CHECK (((status = 'finished'::text) = (finished_at IS NOT NULL))),
     CONSTRAINT games_code_check CHECK ((code ~ '^[0-9]{8}$'::text)),
+    CONSTRAINT games_participants CHECK ((((status <> ALL (ARRAY['waiting'::text, 'active'::text])) OR (white_id IS NOT NULL)) AND ((status <> 'active'::text) OR (black_id IS NOT NULL)) AND (("position" IS NULL) OR (started_at IS NOT NULL)))),
     CONSTRAINT games_status_check CHECK ((status = ANY (ARRAY['waiting'::text, 'active'::text, 'finished'::text, 'canceled'::text]))),
     CONSTRAINT games_version_check CHECK ((version > 0)),
     CONSTRAINT games_white_rating_check CHECK ((white_rating >= 0))
@@ -120,6 +120,22 @@ ALTER TABLE shasti_snapshot.outbox ALTER COLUMN id ADD GENERATED ALWAYS AS IDENT
     NO MINVALUE
     NO MAXVALUE
     CACHE 1
+);
+CREATE TABLE shasti_snapshot.player_reports (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    reporter_id uuid NOT NULL,
+    target_id uuid NOT NULL,
+    target_name text NOT NULL,
+    game_id uuid,
+    reason text NOT NULL,
+    comment text DEFAULT ''::text NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    status text DEFAULT 'open'::text NOT NULL,
+    CONSTRAINT player_reports_check CHECK ((reporter_id <> target_id)),
+    CONSTRAINT player_reports_check1 CHECK (((reason <> 'other'::text) OR (length(TRIM(BOTH FROM comment)) > 0))),
+    CONSTRAINT player_reports_comment_check CHECK ((char_length(comment) <= 500)),
+    CONSTRAINT player_reports_reason_check CHECK ((reason = ANY (ARRAY['abuse'::text, 'inappropriate_name'::text, 'cheating'::text, 'spam'::text, 'other'::text]))),
+    CONSTRAINT player_reports_status_check CHECK ((status = ANY (ARRAY['open'::text, 'resolved'::text, 'dismissed'::text])))
 );
 CREATE TABLE shasti_snapshot.players (
     id uuid DEFAULT gen_random_uuid() NOT NULL,
@@ -173,6 +189,8 @@ CREATE TABLE shasti_snapshot.seats (
     online_until timestamp with time zone NOT NULL,
     ready boolean DEFAULT false NOT NULL,
     last_emotion timestamp with time zone,
+    blitz boolean DEFAULT false NOT NULL,
+    CONSTRAINT seats_blitz_unrated CHECK ((NOT (blitz AND rated))),
     CONSTRAINT seats_check CHECK (((game_id IS NULL) = (bot_after IS NOT NULL)))
 );
 CREATE TABLE shasti_snapshot.sessions (
@@ -208,6 +226,8 @@ ALTER TABLE ONLY shasti_snapshot.invitations
     ADD CONSTRAINT invitations_pkey PRIMARY KEY (lo, hi);
 ALTER TABLE ONLY shasti_snapshot.outbox
     ADD CONSTRAINT outbox_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY shasti_snapshot.player_reports
+    ADD CONSTRAINT player_reports_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY shasti_snapshot.players
     ADD CONSTRAINT players_email_key UNIQUE (email);
 ALTER TABLE ONLY shasti_snapshot.players
@@ -243,6 +263,10 @@ CREATE INDEX presence_timeout ON shasti_snapshot.seats USING btree (online_until
 CREATE INDEX push_due ON shasti_snapshot.push_jobs USING btree (available_at);
 CREATE INDEX queue_fifo ON shasti_snapshot.seats USING btree (entered_at, player_id) WHERE (game_id IS NULL);
 CREATE INDEX receipt_expiry ON shasti_snapshot.receipts USING btree (created_at);
+CREATE INDEX report_age ON shasti_snapshot.player_reports USING btree (created_at);
+CREATE INDEX report_budget ON shasti_snapshot.player_reports USING btree (reporter_id, created_at);
+CREATE UNIQUE INDEX report_open ON shasti_snapshot.player_reports USING btree (reporter_id, target_id, reason, game_id) NULLS NOT DISTINCT WHERE (status = 'open'::text);
+CREATE INDEX report_subject ON shasti_snapshot.player_reports USING btree (target_id);
 CREATE UNIQUE INDEX room_codes ON shasti_snapshot.games USING btree (code) WHERE (status = 'waiting'::text);
 CREATE INDEX scheduled ON shasti_snapshot.games USING btree (next_at) WHERE (status = 'active'::text);
 CREATE INDEX sessions_expiry ON shasti_snapshot.sessions USING btree (expires_at);
@@ -272,6 +296,12 @@ ALTER TABLE ONLY shasti_snapshot.outbox
     ADD CONSTRAINT outbox_player_id_fkey FOREIGN KEY (player_id) REFERENCES shasti_snapshot.players(id);
 ALTER TABLE ONLY shasti_snapshot.outbox
     ADD CONSTRAINT outbox_watch_id_fkey FOREIGN KEY (watch_id) REFERENCES shasti_snapshot.games(id);
+ALTER TABLE ONLY shasti_snapshot.player_reports
+    ADD CONSTRAINT player_reports_game_id_fkey FOREIGN KEY (game_id) REFERENCES shasti_snapshot.games(id);
+ALTER TABLE ONLY shasti_snapshot.player_reports
+    ADD CONSTRAINT player_reports_reporter_id_fkey FOREIGN KEY (reporter_id) REFERENCES shasti_snapshot.players(id) ON DELETE CASCADE;
+ALTER TABLE ONLY shasti_snapshot.player_reports
+    ADD CONSTRAINT player_reports_target_id_fkey FOREIGN KEY (target_id) REFERENCES shasti_snapshot.players(id) ON DELETE CASCADE;
 ALTER TABLE ONLY shasti_snapshot.privacy
     ADD CONSTRAINT privacy_player_id_fkey FOREIGN KEY (player_id) REFERENCES shasti_snapshot.players(id);
 ALTER TABLE ONLY shasti_snapshot.push_devices
