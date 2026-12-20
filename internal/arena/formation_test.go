@@ -191,3 +191,20 @@ func TestОшибкаРаскрытияОткатываетВыбор(t *testing
 	must(t, s, b, c)
 	assertOpening(t, s, a, g.ID, 20)
 }
+
+func TestСдачаДоРаскрытия(t *testing.T) {
+	s := New(testdb.New(t))
+	g := formationRoom(t, s, player(t, s, true), player(t, s, true), true, true)
+	r := must(t, s, g.White.ID, Command{Type: "formation", GameID: g.ID, Formation: "attack"})
+	must(t, s, g.Black.ID, Command{Type: "resign", GameID: g.ID, Version: r.Version})
+	steps, err := s.Replay(ctx, g.White.ID, g.ID)
+	check(t, err)
+	if len(steps) != 2 || steps[0].Kind != "start" || steps[0].State.Board[0] != game.WhitePawn || steps[1].State.Winner != game.White || steps[1].State.Board != steps[0].State.Board {
+		t.Fatal(steps)
+	}
+	var active int
+	check(t, s.pool.QueryRow(ctx, `select count(*) from outbox where payload#>>'{game,status}'='active' and (payload#>>'{game,version}')::int>$1`, r.Version).Scan(&active))
+	if active != 0 {
+		t.Fatal("промежуточный старт при сдаче")
+	}
+}

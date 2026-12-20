@@ -53,3 +53,15 @@ func TestВсеРасстановкиИЧасы(t *testing.T) {
 	}
 	t.Log(counts)
 }
+
+func TestПропущенныеРасстановки(t *testing.T) {
+	s := NewPreparation(start, false, false)
+	if err := s.Reveal("", "", s.Deadline); err != nil {
+		t.Fatal(err)
+	}
+	want := [64]Piece{0: WhitePawn, 2: WhitePawn, 4: WhitePawn, 9: WhitePawn, 11: WhitePawn,
+		52: BlackPawn, 54: BlackPawn, 59: BlackPawn, 61: BlackPawn, 63: BlackPawn}
+	if s.Board != want {
+		t.Fatal(s.Board)
+	}
+}
