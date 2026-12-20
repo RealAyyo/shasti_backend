@@ -23,7 +23,7 @@ integration: env
 load: env
 	sh deploy/local.sh load
 
-PROD = docker compose -p shasti_prod --env-file .env.prod -f compose.prod.yaml $(if $(wildcard secrets/firebase.json),-f compose.fcm.yaml)
+PROD = docker compose -p shasti_prod --env-file .env.prod -f compose.prod.yaml $(if $(wildcard secrets/firebase.json),-f compose.fcm.yaml) $(if $(wildcard secrets/mail/enabled),-f compose.mail.yaml)
 
 .PHONY: prod-env prod-check prod-up prod-ps prod-logs prod-backup prod-test
 
@@ -48,3 +48,22 @@ prod-backup:
 
 prod-test:
 	python3 tools/check-prod.py --games $(or $(GAMES),3)
+
+.PHONY: mail-prepare mail-up mail-logs
+
+mail-prepare:
+	@sh deploy/mail/prepare.sh
+
+mail-up:
+	@test -s secrets/mail/dkim.key && test -s secrets/mail/smtp.crt || { echo "Run make mail-prepare first"; exit 1; }
+	@touch secrets/mail/enabled
+	$(MAKE) prod-check
+	$(MAKE) mail-start
+
+.PHONY: mail-start
+mail-start:
+	$(PROD) up -d --build postfix
+	$(PROD) up -d api
+
+mail-logs:
+	$(PROD) logs --tail=80 -f postfix

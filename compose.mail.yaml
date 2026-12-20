@@ -1,0 +1,54 @@
+services:
+  api:
+    networks:
+      edge: {}
+      data: {}
+      submission:
+        ipv4_address: ${PROD_NET_PREFIX:-172.29.231}.18
+    environment:
+      SMTP_ADDR: mail.shasti.ru:25
+      SMTP_FROM: noreply@shasti.ru
+      SMTP_USERNAME: ""
+      SMTP_PASSWORD: ""
+      SSL_CERT_DIR: /run/mail-trust
+    volumes:
+      - ./secrets/mail/smtp.crt:/run/mail-trust/smtp.crt:ro
+    depends_on:
+      postfix:
+        condition: service_healthy
+  postfix:
+    build: ./deploy/mail
+    restart: unless-stopped
+    mem_limit: 192m
+    cpu_shares: 128
+    pids_limit: 80
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "3"
+    environment:
+      MAIL_PREFIX: ${PROD_NET_PREFIX:-172.29.231}
+    networks:
+      outbound: {}
+      submission:
+        ipv4_address: ${PROD_NET_PREFIX:-172.29.231}.19
+        aliases: [mail.shasti.ru]
+    volumes:
+      - ./secrets/mail:/keys:ro
+      - mailqueue:/var/spool/postfix
+    healthcheck:
+      test: ["CMD-SHELL", "postfix status && nc -z -w 2 127.0.0.1 8891 && nc -z -w 2 $$MAIL_PREFIX.19 25 && openssl x509 -in /keys/smtp.crt -noout -checkend 0"]
+      interval: 20s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+networks:
+  outbound: {}
+  submission:
+    internal: true
+    ipam:
+      config:
+        - subnet: ${PROD_NET_PREFIX:-172.29.231}.16/28
+volumes:
+  mailqueue:
