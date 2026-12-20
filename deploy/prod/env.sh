@@ -29,6 +29,7 @@ MIN_BUILD_IOS=1
 MIN_BUILD_ANDROID=1
 
 # Set these only after enabling SMTP with a valid TLS certificate.
+REVIEW_LOGIN_ENABLED=true
 PROD_SMTP_ADDR=
 PROD_SMTP_FROM=
 PROD_SMTP_USERNAME=

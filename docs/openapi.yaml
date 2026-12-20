@@ -588,6 +588,7 @@ components:
       required: [challenge, expires_at]
       properties:
         challenge: {$ref: '#/components/schemas/Secret'}
+        code_length: {type: integer, enum: [4, 6], default: 6}
         expires_at: {type: string, format: date-time}
     Verification:
       type: object
@@ -595,7 +596,7 @@ components:
       additionalProperties: false
       properties:
         challenge: {$ref: '#/components/schemas/Secret'}
-        code: {type: string, pattern: '^[0-9]{6}$', example: '012345'}
+        code: {type: string, pattern: '^([0-9]{4}|[0-9]{6})$', example: '012345'}
         name: {$ref: '#/components/schemas/Name'}
     Rename:
       type: object

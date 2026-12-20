@@ -100,7 +100,15 @@ func run(parent context.Context) error {
 	defer workers.Close()
 	svc := arena.New(pool)
 	rt := realtime.New(apiURL, key, secret)
-	handler, err := api.TrustedProxy(api.Handler(pool, auth.New(pool, mailer), svc, rt), os.Getenv("TRUSTED_PROXY_CIDRS"))
+	users := auth.New(pool, mailer)
+	if enabled := os.Getenv("REVIEW_LOGIN_ENABLED"); enabled != "" && enabled != "true" {
+		if err := users.DisableReview(parent); err != nil {
+			return err
+		}
+	} else {
+		slog.Warn("shared review login enabled")
+	}
+	handler, err := api.TrustedProxy(api.Handler(pool, users, svc, rt), os.Getenv("TRUSTED_PROXY_CIDRS"))
 	if err != nil {
 		return err
 	}

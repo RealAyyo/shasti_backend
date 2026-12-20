@@ -34,9 +34,10 @@ type Mailer interface {
 }
 
 type Service struct {
-	pool   *pgxpool.Pool
-	mailer Mailer
-	limits limit.Window
+	pool           *pgxpool.Pool
+	mailer         Mailer
+	limits         limit.Window
+	reviewDisabled bool
 }
 
 func New(pool *pgxpool.Pool, mailer Mailer) *Service {
@@ -64,8 +65,9 @@ type session struct {
 }
 
 type challenge struct {
-	Challenge string    `json:"challenge"`
-	ExpiresAt time.Time `json:"expires_at"`
+	Challenge  string    `json:"challenge"`
+	CodeLength int       `json:"code_length,omitempty"`
+	ExpiresAt  time.Time `json:"expires_at"`
 }
 
 func secret() string {
@@ -113,6 +115,12 @@ func (s *Service) authenticate(r *http.Request, allowIncomplete bool) (string, e
 }
 
 func (s *Service) requestCode(ctx context.Context, email string) (challenge, error) {
+	if email == reviewAddress {
+		if s.reviewDisabled {
+			return challenge{}, ErrUnauthorized
+		}
+		return s.storeCode(ctx, reviewIdentity, "0000")
+	}
 	if s.mailer == nil {
 		return challenge{}, errDelivery
 	}
@@ -121,11 +129,15 @@ func (s *Service) requestCode(ctx context.Context, email string) (challenge, err
 		return challenge{}, err
 	}
 	code := fmt.Sprintf("%06d", n)
+	return s.storeCode(ctx, email, code)
+}
+
+func (s *Service) storeCode(ctx context.Context, email, code string) (challenge, error) {
 	ticket := challenge{Challenge: secret()}
 	// Keep the high-entropy secret with the client. A database dump alone
 	// cannot be used to enumerate the six-digit codes.
 	key := digest(ticket.Challenge)
-	err = s.pool.QueryRow(ctx, `
+	err := s.pool.QueryRow(ctx, `
 		INSERT INTO email_codes (email,challenge_hash,code_hash,expires_at)
 		VALUES ($1,$2,$3,now()+interval '10 minutes')
 		ON CONFLICT (email) DO UPDATE SET
@@ -140,6 +152,10 @@ func (s *Service) requestCode(ctx context.Context, email string) (challenge, err
 		return challenge{}, err
 	}
 
+	if email == reviewIdentity {
+		ticket.CodeLength = len(code)
+		return ticket, nil
+	}
 	// Do not hold a database connection while contacting SMTP.
 	if err := s.mailer.SendCode(ctx, email, code); err != nil {
 		cleanup, cancel := context.WithTimeout(context.WithoutCancel(ctx), 2*time.Second)
@@ -194,6 +210,13 @@ func (s *Service) verify(ctx context.Context, v verification, guestHash []byte) 
 			return nil
 		} // Commit the failed attempt.
 
+		if email == reviewIdentity {
+			if s.reviewDisabled {
+				return ErrUnauthorized
+			}
+			guestHash = nil
+			v.Name = "Review_" + rand.Text()[:10]
+		}
 		p, err := account(ctx, tx, email, v.Name, guestHash)
 		if err != nil {
 			return err

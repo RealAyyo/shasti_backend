@@ -2,11 +2,12 @@ package auth_test
 
 import (
 	"fmt"
-	"github.com/RealAyyo/shasti_backend/internal/auth"
-	"github.com/RealAyyo/shasti_backend/internal/testdb"
 	"net/http/httptest"
 	"strings"
 	"testing"
+
+	"github.com/RealAyyo/shasti_backend/internal/auth"
+	"github.com/RealAyyo/shasti_backend/internal/testdb"
 )
 
 const reviewRequest = `{"email":" Test@Test999.ru "}`

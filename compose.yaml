@@ -45,6 +45,7 @@ services:
       CENTRIFUGO_URL: http://centrifugo:8000/api
       CENTRIFUGO_SECRET: ${CENTRIFUGO_SECRET}
       CENTRIFUGO_API_KEY: ${CENTRIFUGO_API_KEY}
+      REVIEW_LOGIN_ENABLED: ${REVIEW_LOGIN_ENABLED:-true}
       SMTP_ADDR: ${SMTP_ADDR:-mailpit:1025}
       SMTP_FROM: ${SMTP_FROM:-shasti@example.test}
       SMTP_USERNAME: ${SMTP_USERNAME:-}

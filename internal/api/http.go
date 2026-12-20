@@ -23,6 +23,7 @@ type endpoint func(*http.Request, string) (any, error)
 func Handler(pool *pgxpool.Pool, users *auth.Service, svc *arena.Service, rt *realtime.Client) http.Handler {
 	mux := http.NewServeMux()
 	users.RegisterRoutes(mux)
+	mux.HandleFunc("GET /support", support)
 	mux.HandleFunc("GET /v1/privacy-policy/{lang}", privacyPolicy)
 	mux.HandleFunc("GET /v1/privacy-policy", func(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/v1/privacy-policy/ru", http.StatusFound)

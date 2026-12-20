@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{template "title"}} · SHASTI</title>
-<link rel="alternate" hreflang="ru" href="/v1/privacy-policy/ru">
-<link rel="alternate" hreflang="en" href="/v1/privacy-policy/en">
+<link rel="alternate" hreflang="ru" href="{{if .Support}}/support{{else}}/v1/privacy-policy/ru{{end}}">
+<link rel="alternate" hreflang="en" href="{{if .Support}}/support?lang=en{{else}}/v1/privacy-policy/en{{end}}">
 <style>
 *{box-sizing:border-box}
 body{margin:auto;padding:0 clamp(20px,5vw,64px);max-width:880px;background:#faf9f5;color:#182f2c;font:17px/1.65 system-ui,sans-serif}
@@ -19,15 +19,18 @@ p{margin:0 0 1em}li{margin:8px 0}ul{padding-left:1.3em}
 time{display:block;color:#546960;font-size:14px;margin-top:40px}
 aside{padding:18px 22px;background:#e4efe8;border-radius:12px;margin:20px 0}
 footer{border-top:1px solid #cad6cf;margin-top:36px;font-size:15px}
+details{border-bottom:1px solid #cad6cf}
+summary{cursor:pointer;font-weight:600;padding:14px 0;color:#086552}
+aside p{margin:8px 0 0}ol{padding-left:1.4em}
 </style>
 </head>
 <body>
 <header>
 <strong>SHASTI</strong>
-{{if eq .Lang "ru"}}<a lang="en" hreflang="en" href="/v1/privacy-policy/en">English</a>{{else}}<a lang="ru" hreflang="ru" href="/v1/privacy-policy/ru">Русский</a>{{end}}
+{{if eq .Lang "ru"}}<a lang="en" hreflang="en" href="{{if .Support}}/support?lang=en{{else}}/v1/privacy-policy/en{{end}}">English</a>{{else}}<a lang="ru" hreflang="ru" href="{{if .Support}}/support{{else}}/v1/privacy-policy/ru{{end}}">Русский</a>{{end}}
 </header>
 <main>
-<time datetime="2026-12-20">{{if eq .Lang "ru"}}Редакция от 20 декабря 2026 г.{{else}}Last updated December 20, 2026{{end}}</time>
+{{if not .Support}}<time datetime="2026-12-20">{{if eq .Lang "ru"}}Редакция от 20 декабря 2026 г.{{else}}Last updated December 20, 2026{{end}}</time>{{end}}
 <h1>{{template "title"}}</h1>
 {{template "body" .}}
 </main>
