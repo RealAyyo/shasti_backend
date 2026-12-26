@@ -49,6 +49,7 @@ func TestТаймерСрабатываетРовноОдинРазПослеР�
 	s := New(testdb.New(t))
 	a, b := player(t, s, false), player(t, s, false)
 	g := room(t, s, a, b)
+	g.State.Dice = [2]int{1, 2}
 	g.State.Deadline = time.Now().UTC().Add(-time.Second)
 	_, err := s.pool.Exec(ctx, "update games set position=$1,next_at=$2 where id=$3", g.State, g.State.Deadline, g.ID)
 	check(t, err)
@@ -68,6 +69,10 @@ func TestТаймерСрабатываетРовноОдинРазПослеР�
 	if current.Version != g.Version+1 || current.State.Turn != game.Black || current.State.White.Timeouts != 1 || !current.State.Deadline.Equal(g.State.Deadline.Add(20*time.Second)) {
 		t.Fatal(current)
 	}
+	if current.State.Board == g.State.Board {
+		t.Fatal("тайм-аут пропустил ход")
+	}
+	current.State.Dice = [2]int{1, 2}
 	current.State.MoveNumber = 120
 	current.State.Deadline = time.Now().UTC().Add(-time.Second)
 	_, err = s.pool.Exec(ctx, "update games set position=$1,next_at=$2 where id=$3", current.State, current.State.Deadline, g.ID)
@@ -76,6 +81,11 @@ func TestТаймерСрабатываетРовноОдинРазПослеР�
 	final := view(t, s, a, g.ID)
 	if final.Status != "finished" || final.State.Winner != "" || final.State.Reason != "move_limit" {
 		t.Fatal(final)
+	}
+	steps, err := s.Replay(ctx, a, g.ID)
+	check(t, err)
+	if len(steps) != 3 || steps[1].Kind != "timeout" || steps[1].State.Board != current.State.Board || steps[2].State != *final.State {
+		t.Fatal(steps)
 	}
 	var changed int
 	check(t, s.pool.QueryRow(ctx, "select count(*) from players where rating<>1000 or wins+losses>0").Scan(&changed))

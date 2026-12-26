@@ -59,7 +59,7 @@ func TestСогласованиеСтарта(t *testing.T) {
 				t.Fatal("бот запланировал бросок")
 			}
 			must(t, s, a, Command{Type: "formation", GameID: g.ID, Formation: "attack"})
-			assertOpening(t, s, a, g.ID, 20)
+			assertOpening(t, s, a, g.ID, 30)
 		}
 	}
 }

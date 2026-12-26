@@ -50,7 +50,7 @@ func TestНачальнаяРасстановкаИОдинБросок(t *testi
 		0: WhitePawn, 2: WhitePawn, 4: WhitePawn, 9: WhitePawn, 11: WhitePawn,
 		50: BlackPawn, 52: BlackPawn, 57: BlackPawn, 59: BlackPawn, 61: BlackPawn,
 	}
-	if s.Board != want || s.Turn != White || s.White != (Side{Reserve: 7}) || s.White != s.Black || s.MoveNumber != 1 || s.Deadline != start.Add(20*time.Second) {
+	if s.Board != want || s.Turn != White || s.White != (Side{Reserve: 7}) || s.White != s.Black || s.MoveNumber != 1 || s.Deadline != start.Add(30*time.Second) {
 		t.Fatal(s)
 	}
 	expectMoves(t, s)
@@ -65,7 +65,7 @@ func TestНачальнаяРасстановкаИОдинБросок(t *testi
 		t.Fatal("invalid command changed state")
 	}
 	play(t, &s, "D2", "E3")
-	if s.MoveNumber != 2 || s.Turn != Black || s.Dice != [2]int{} || s.Deadline != start.Add(39*time.Second+650*time.Millisecond) {
+	if s.MoveNumber != 2 || s.Turn != Black || s.Dice != [2]int{} || s.Deadline != start.Add(59*time.Second+650*time.Millisecond) {
 		t.Fatal(s)
 	}
 }
@@ -191,7 +191,7 @@ func TestStrikerБьетПоЖеланиюИБезСерии(t *testing.T) {
 }
 
 func TestТаймаутСохраняетВзятияИУчитываетсяРаздельно(t *testing.T) {
-	s := position(map[string]Piece{"C3": WhitePawn, "D4": BlackPawn, "F4": BlackPawn})
+	s := position(map[string]Piece{"C3": WhitePawn, "D4": BlackPawn, "F4": BlackPawn, "B8": BlackPawn})
 	s.White.Timeouts = 1
 	roll(t, &s, 1, 2)
 	play(t, &s, "C3", "E5")
@@ -199,7 +199,7 @@ func TestТаймаутСохраняетВзятияИУчитываетсяР�
 	if err := s.Timeout(deadline.Add(2 * time.Second)); err != nil {
 		t.Fatal(err)
 	}
-	if s.Board[27] != "" || s.Board[36] != WhitePawn || s.ForcedFrom != "" || s.Turn != Black || s.White.Timeouts != 2 || s.Deadline != deadline.Add(20*time.Second) {
+	if s.Board[27] != "" || s.Board[36] != "" || s.Board[29] != "" || s.Board[22] != WhitePawn || s.ForcedFrom != "" || s.Turn != Black || s.White.Timeouts != 2 || s.Deadline != deadline.Add(30*time.Second) {
 		t.Fatal(s)
 	}
 	roll(t, &s, 4, 5)
@@ -211,7 +211,7 @@ func TestТаймаутСохраняетВзятияИУчитываетсяР�
 	}
 	roll(t, &s, 1, 2)
 	completed := s
-	play(t, &completed, "E5", "G3")
+	play(t, &completed, "G3", "H4")
 	if completed.White.Timeouts != 0 || completed.Black.Timeouts != 1 {
 		t.Fatal(completed)
 	}

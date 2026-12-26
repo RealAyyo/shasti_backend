@@ -18,7 +18,7 @@ func ratedGame(t *testing.T, s *Service, a, b string) View {
 	check(t, s.Pair(ctx))
 	c, err := s.Current(ctx, a)
 	check(t, err)
-	if c.Game == nil || !c.Game.Rated || c.Game.State.TurnSeconds != 10 {
+	if c.Game == nil || !c.Game.Rated || c.Game.State.TurnSeconds != 15 {
 		t.Fatal(c)
 	}
 	return *c.Game
@@ -131,5 +131,19 @@ func TestГонкаВзятияСПовторомИТаймером(t *testing.T
 	want := g.State.Deadline.Add(3 * time.Second)
 	if after.Version != g.Version+1 || after.State.ForcedFrom != "C3" || !after.State.Deadline.Equal(want) || !after.next.Equal(want) {
 		t.Fatal(after)
+	}
+}
+
+func TestЛимитОбычнойОчереди(t *testing.T) {
+	s := New(testdb.New(t))
+	a, b := player(t, s, false), player(t, s, false)
+	for _, id := range []string{a, b} {
+		must(t, s, id, Command{Type: "queue"})
+	}
+	check(t, s.Pair(ctx))
+	c, err := s.Current(ctx, a)
+	check(t, err)
+	if c.Game == nil || c.Game.Rated || c.Game.State.TurnSeconds != 30 || c.Game.State.Deadline.Sub(*c.Game.Started) != 30*time.Second {
+		t.Fatal(c)
 	}
 }

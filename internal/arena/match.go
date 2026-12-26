@@ -139,9 +139,9 @@ func (s *Service) match(ctx context.Context, a, b ticket) error {
 		if err != nil {
 			return err
 		}
-		seconds := 20
+		seconds := 30
 		if a.Rated {
-			seconds = 10
+			seconds = 15
 		}
 		_, err = g.start(ctx, tx, a.Rated, seconds)
 		return err

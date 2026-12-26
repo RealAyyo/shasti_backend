@@ -270,7 +270,7 @@ func TestПодборИРейтинговыйБот(t *testing.T) {
 	for _, id := range []string{b, c} {
 		cur, err := s.Current(ctx, id)
 		check(t, err)
-		if cur.Status != "active" || !cur.Game.Rated || cur.Game.State.TurnSeconds != 10 {
+		if cur.Status != "active" || !cur.Game.Rated || cur.Game.State.TurnSeconds != 15 {
 			t.Fatal(cur)
 		}
 	}
@@ -291,7 +291,7 @@ func TestПодборИРейтинговыйБот(t *testing.T) {
 	check(t, s.Pair(ctx))
 	cur, err = s.Current(ctx, a)
 	check(t, err)
-	if cur.Status != "active" || !cur.Game.Rated || cur.Game.State.TurnSeconds != 10 {
+	if cur.Status != "active" || !cur.Game.Rated || cur.Game.State.TurnSeconds != 15 {
 		t.Fatal(cur)
 	}
 	g := cur.Game

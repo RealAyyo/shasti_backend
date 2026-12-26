@@ -4,6 +4,7 @@ package game
 
 import (
 	"errors"
+	"math/rand/v2"
 	"time"
 )
 
@@ -74,7 +75,7 @@ type State struct {
 }
 
 func New(now time.Time) State {
-	return NewMatch(now, 20)
+	return NewMatch(now, 30)
 }
 
 // NewMatch selects the clock on the server and freezes it in every position.
@@ -185,6 +186,10 @@ func (s *State) play(a action, now time.Time) {
 }
 
 func (s *State) Timeout(now time.Time) error {
+	return s.timeout(now, RollDice, rand.IntN)
+}
+
+func (s *State) timeout(now time.Time, roll func() [2]int, pick func(int) int) error {
 	if s.Preparing || s.Reason != "" || now.Before(s.Deadline) {
 		return errors.New("timeout not due")
 	}
@@ -194,8 +199,25 @@ func (s *State) Timeout(now time.Time) error {
 		s.Lose(s.Turn, "timeout")
 		return nil
 	}
-	// Delayed workers must not extend subsequent turns.
-	s.endTurn(s.Deadline)
+	if s.Dice == [2]int{} {
+		s.Dice = roll()
+	}
+	// Neither a late worker nor forced jumps buy extra time for the next turn.
+	expired := s.Deadline
+	missed := side.Timeouts
+	for {
+		moves := s.actions()
+		if len(moves) == 0 {
+			s.Lose(s.Turn, "blocked")
+			return nil
+		}
+		s.play(moves[pick(len(moves))], expired)
+		if s.ForcedFrom == "" {
+			break
+		}
+	}
+	// Only completing a turn manually clears the player's timeout streak.
+	side.Timeouts = missed
 	return nil
 }
 

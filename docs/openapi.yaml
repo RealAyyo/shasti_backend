@@ -863,7 +863,7 @@ components:
         black: {$ref: '#/components/schemas/Side'}
         turn: {$ref: '#/components/schemas/Color'}
         clock_version: {type: integer, enum: [2], description: Отсутствует у старых партий с общим таймером}
-        turn_seconds: {type: integer, enum: [10, 20, 30, 60], description: В старых партиях без поля ход длится 60 секунд}
+        turn_seconds: {type: integer, enum: [10, 15, 20, 30, 60], description: В старых партиях без поля ход длится 60 секунд}
         deadline: {type: string, format: date-time, description: Конец подготовки или текущего окна броска или действия}
         dice:
           description: До броска оба значения нулевые.

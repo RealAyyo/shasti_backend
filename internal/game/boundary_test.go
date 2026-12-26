@@ -92,6 +92,7 @@ func TestТретийПропускВажнееЛимитаХодов(t *testing
 		for missed := range 3 {
 			for _, number := range []int{119, 120} {
 				s := New(start)
+				s.Dice = [2]int{1, 2}
 				s.MoveNumber = number
 				s.Turn = turn
 				s.White.Timeouts = missed
@@ -121,14 +122,14 @@ func TestТретийПропускВажнееЛимитаХодов(t *testing
 func TestДедлайнНеЗависитОтЧасовогоПояса(t *testing.T) {
 	local := start.In(time.FixedZone("MSK", 3*3600))
 	state := New(local)
-	if state.Deadline != start.Add(20*time.Second) {
+	if state.Deadline != start.Add(30*time.Second) {
 		t.Fatal(state.Deadline)
 	}
 	roll(t, &state, 1, 2)
 	if err := state.Play(Move{"D2", "E3"}, local.Add(time.Second)); err != nil {
 		t.Fatal(err)
 	}
-	if state.Deadline != start.Add(21*time.Second) {
+	if state.Deadline != start.Add(31*time.Second) {
 		t.Fatal(state.Deadline)
 	}
 }

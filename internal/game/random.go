@@ -12,8 +12,6 @@ func RollDice() [2]int {
 	}
 }
 
-// Reject the four remaining byte values so each ordered pair has exactly
-// seven encodings. Each die is uniform and independent of the other.
 func diceFromByte(b byte) ([2]int, bool) {
 	if b >= 7*36 {
 		return [2]int{}, false

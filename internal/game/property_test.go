@@ -83,6 +83,7 @@ func TestПартияБезНарушенийИПовторИстории(t *tes
 			switch {
 			case rng.IntN(18) == 0:
 				cmd.Time = s.Deadline
+				cmd.TimeoutSeed = rng.Uint64()
 				seen["timeout"] = true
 			case s.Dice == [2]int{}:
 				cmd.Dice = [2]int{1 + rng.IntN(6), 1 + rng.IntN(6)}
@@ -112,14 +113,14 @@ func TestПартияБезНарушенийИПовторИстории(t *tes
 				t.Fatalf("seed %d, step %d: %v %v", seed, len(history), cmd, err)
 			}
 			history = append(history, cmd)
-			if cmd.Move.To != "" {
+			if cmd.Move.To != "" || cmd.Time == before.Deadline {
 				victim := before.Turn.Other()
 				losses := pieces(before, victim) - pieces(s, victim)
-				if losses < 0 || losses > 1 {
+				if losses < 0 || (cmd.Move.To != "" && losses > 1) {
 					t.Fatalf("seed %d: losses %d", seed, losses)
 				}
 				captured[victim] += losses
-				if losses == 1 {
+				if losses > 0 {
 					seen["capture"] = true
 				}
 			}
@@ -180,9 +181,10 @@ func TestПартияБезНарушенийИПовторИстории(t *tes
 }
 
 type command struct {
-	Time time.Time
-	Dice [2]int
-	Move Move
+	TimeoutSeed uint64
+	Time        time.Time
+	Dice        [2]int
+	Move        Move
 }
 
 func (c command) apply(s *State) error {
@@ -192,7 +194,8 @@ func (c command) apply(s *State) error {
 	if c.Move.To != "" {
 		return s.Play(c.Move, c.Time)
 	}
-	return s.Timeout(c.Time)
+	r := rand.New(rand.NewPCG(c.TimeoutSeed, 2026))
+	return s.timeout(c.Time, func() [2]int { return [2]int{1 + r.IntN(6), 1 + r.IntN(6)} }, r.IntN)
 }
 
 func pieces(s State, c Color) int {
