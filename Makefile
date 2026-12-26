@@ -11,6 +11,13 @@ env: .env
 up: env
 	docker compose up --build -d
 
+.PHONY: admin-key
+admin-key: env
+	@set -eu; test ! -L .env; chmod 600 .env; \
+		if ! grep -q '^ADMIN_KEY=' .env; then \
+			key=$$(openssl rand -hex 32); printf '\nADMIN_KEY=%s\n' "$$key" >> .env; \
+		fi
+
 down:
 	docker compose down
 

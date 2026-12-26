@@ -13,7 +13,7 @@ trap 'sql -c "set client_min_messages=warning; drop schema $schema cascade"' EXI
 {
   echo "BEGIN; SET LOCAL search_path=$schema;"
   echo "SET LOCAL lock_timeout='3s'; SET LOCAL statement_timeout='30s';"
-  cat internal/auth/schema.sql internal/db/games.sql internal/db/social.sql internal/db/blitz.sql internal/db/accounts.sql internal/db/formations.sql internal/db/turn_clocks.sql
+  cat internal/auth/schema.sql internal/db/games.sql internal/db/social.sql internal/db/blitz.sql internal/db/accounts.sql internal/db/formations.sql internal/db/turn_clocks.sql internal/db/analytics.sql
   echo 'COMMIT;'
   echo "SET search_path=$schema; ALTER TABLE games VALIDATE CONSTRAINT games_participants;"
 } | sql

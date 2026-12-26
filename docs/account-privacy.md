@@ -42,7 +42,7 @@
 
 После получения кода в `/opt/shasti` выполните `make prod-backup && make prod-up && make prod-ps`. Миграция применяется при старте. Действующий прокси `/v1/` уже подходит.
 
-Жалобы доступны только через БД. На VPS откройте `docker exec -it shasti_prod-db-1 psql -U shasti -d shasti` и выполните
+Жалобы можно читать в [админке](admin.md). Для изменения статуса используйте БД. На VPS откройте `docker exec -it shasti_prod-db-1 psql -U shasti -d shasti` и выполните
 
 ```sql
 SELECT id, created_at, target_id, target_name, reason, game_id, comment

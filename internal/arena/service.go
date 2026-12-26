@@ -163,7 +163,7 @@ func execute(ctx context.Context, tx pgx.Tx, actor string, c Command) (Receipt, 
 	case "queue":
 		return Receipt{}, enqueue(ctx, tx, actor, c.Rated, c.Formations)
 	case "cancel_queue":
-		tag, err := tx.Exec(ctx, "delete from seats where game_id is null and player_id=$1", actor)
+		tag, err := tx.Exec(ctx, cancelSearch, actor)
 		if err == nil && tag.RowsAffected() == 0 {
 			err = ErrConflict
 		}

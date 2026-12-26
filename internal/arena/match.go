@@ -135,7 +135,7 @@ func (s *Service) match(ctx context.Context, a, b ticket) error {
 				return err
 			}
 		}
-		_, err = tx.Exec(ctx, `update seats set game_id=$3,bot_after=null where player_id in ($1,$2) and game_id is null`, p.ID, q.ID, g.ID)
+		_, err = tx.Exec(ctx, matchSearch, p.ID, q.ID, g.ID, q.bot)
 		if err != nil {
 			return err
 		}

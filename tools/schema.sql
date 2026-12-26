@@ -110,6 +110,15 @@ CREATE TABLE shasti_snapshot.invitations (
     CONSTRAINT invitations_check CHECK (((sender = lo) OR (sender = hi))),
     CONSTRAINT invitations_turn_seconds_check CHECK ((turn_seconds = ANY (ARRAY[10, 20])))
 );
+CREATE TABLE shasti_snapshot.online_samples (
+    sampled_at timestamp with time zone NOT NULL,
+    online integer NOT NULL,
+    queued integer NOT NULL,
+    active integer NOT NULL,
+    CONSTRAINT online_samples_active_check CHECK ((active >= 0)),
+    CONSTRAINT online_samples_check CHECK (((queued >= 0) AND (queued <= online))),
+    CONSTRAINT online_samples_online_check CHECK ((online >= 0))
+);
 CREATE TABLE shasti_snapshot.outbox (
     id bigint NOT NULL,
     player_id uuid NOT NULL,
@@ -184,6 +193,23 @@ CREATE TABLE shasti_snapshot.receipts (
     CONSTRAINT receipts_digest_check CHECK ((octet_length(digest) = 32)),
     CONSTRAINT receipts_key_check CHECK (((length(key) >= 16) AND (length(key) <= 64)))
 );
+CREATE TABLE shasti_snapshot.search_outcomes (
+    id bigint NOT NULL,
+    ended_at timestamp with time zone NOT NULL,
+    wait_ms bigint NOT NULL,
+    rated boolean NOT NULL,
+    outcome text NOT NULL,
+    CONSTRAINT search_outcomes_outcome_check CHECK ((outcome = ANY (ARRAY['human'::text, 'bot'::text, 'cancel'::text, 'expired'::text]))),
+    CONSTRAINT search_outcomes_wait_ms_check CHECK ((wait_ms >= 0))
+);
+ALTER TABLE shasti_snapshot.search_outcomes ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (
+    SEQUENCE NAME shasti_snapshot.search_outcomes_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
 CREATE TABLE shasti_snapshot.seats (
     player_id uuid NOT NULL,
     game_id uuid,
@@ -231,6 +257,8 @@ ALTER TABLE ONLY shasti_snapshot.invitations
     ADD CONSTRAINT invitations_id_key UNIQUE (id);
 ALTER TABLE ONLY shasti_snapshot.invitations
     ADD CONSTRAINT invitations_pkey PRIMARY KEY (lo, hi);
+ALTER TABLE ONLY shasti_snapshot.online_samples
+    ADD CONSTRAINT online_samples_pkey PRIMARY KEY (sampled_at);
 ALTER TABLE ONLY shasti_snapshot.outbox
     ADD CONSTRAINT outbox_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY shasti_snapshot.player_reports
@@ -249,6 +277,8 @@ ALTER TABLE ONLY shasti_snapshot.push_jobs
     ADD CONSTRAINT push_jobs_pkey PRIMARY KEY (invite_id, session_hash);
 ALTER TABLE ONLY shasti_snapshot.receipts
     ADD CONSTRAINT receipts_pkey PRIMARY KEY (player_id, key);
+ALTER TABLE ONLY shasti_snapshot.search_outcomes
+    ADD CONSTRAINT search_outcomes_pkey PRIMARY KEY (id);
 ALTER TABLE ONLY shasti_snapshot.seats
     ADD CONSTRAINT seats_pkey PRIMARY KEY (player_id);
 ALTER TABLE ONLY shasti_snapshot.sessions
@@ -276,6 +306,7 @@ CREATE UNIQUE INDEX report_open ON shasti_snapshot.player_reports USING btree (r
 CREATE INDEX report_subject ON shasti_snapshot.player_reports USING btree (target_id);
 CREATE UNIQUE INDEX room_codes ON shasti_snapshot.games USING btree (code) WHERE (status = 'waiting'::text);
 CREATE INDEX scheduled ON shasti_snapshot.games USING btree (next_at) WHERE (status = 'active'::text);
+CREATE INDEX search_by_time ON shasti_snapshot.search_outcomes USING btree (ended_at);
 CREATE INDEX sessions_expiry ON shasti_snapshot.sessions USING btree (expires_at);
 CREATE INDEX sessions_player ON shasti_snapshot.sessions USING btree (player_id);
 CREATE INDEX viewers ON shasti_snapshot.spectators USING btree (game_id, expires_at);

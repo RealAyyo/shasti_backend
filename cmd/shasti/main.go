@@ -10,6 +10,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/RealAyyo/shasti_backend/internal/admin"
 	"github.com/RealAyyo/shasti_backend/internal/api"
 	"github.com/RealAyyo/shasti_backend/internal/arena"
 	"github.com/RealAyyo/shasti_backend/internal/auth"
@@ -108,7 +109,10 @@ func run(parent context.Context) error {
 	} else {
 		slog.Warn("shared review login enabled")
 	}
-	handler, err := api.TrustedProxy(api.Handler(pool, users, svc, rt), os.Getenv("TRUSTED_PROXY_CIDRS"))
+	mux := http.NewServeMux()
+	mux.Handle("/admin/", admin.Handler(pool, os.Getenv("ADMIN_KEY")))
+	mux.Handle("/", api.Handler(pool, users, svc, rt))
+	handler, err := api.TrustedProxy(mux, os.Getenv("TRUSTED_PROXY_CIDRS"))
 	if err != nil {
 		return err
 	}

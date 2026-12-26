@@ -65,7 +65,7 @@ func (s *Service) Flush(ctx context.Context, p Publisher) (int, error) {
 }
 
 func (s *Service) due(ctx context.Context) error {
-	_, err := s.pool.Exec(ctx, "delete from seats where game_id is null and online_until<=now()-interval '60 seconds'")
+	_, err := s.pool.Exec(ctx, expireSearch)
 	if err != nil {
 		return err
 	}
@@ -115,6 +115,7 @@ func (s *Service) Run(ctx context.Context, p Publisher) {
 	}
 	loop("timers", 200*time.Millisecond, s.due)
 	loop("queue", 250*time.Millisecond, s.Pair)
+	loop("online samples", time.Minute, s.sample)
 	loop("cleanup", time.Hour, s.cleanup)
 	loop("social expiry", time.Minute, func(ctx context.Context) error {
 		_, err := s.pool.Exec(ctx, `delete from spectators where expires_at<now();delete from invitations where expires_at<now()`)

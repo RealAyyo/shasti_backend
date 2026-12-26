@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <title>SHASTI · Аналитика</title>
+    <link rel="icon" href="mark.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <section id="gate">
+      <form id="login">
+        <div class="brand"><img src="mark.svg" alt="" width="36" />SHASTI</div>
+        <h1>Аналитика игры</h1>
+        <label for="key">Ключ администратора</label>
+        <input id="key" type="password" autocomplete="current-password" required />
+        <button class="primary">Войти</button>
+        <p id="error" role="alert"></p>
+      </form>
+    </section>
+    <div id="app" hidden>
+      <aside>
+        <div class="brand"><img src="mark.svg" alt="" width="34" />SHASTI</div>
+        <nav></nav>
+        <button id="logout">Выйти</button>
+      </aside>
+      <main>
+        <header>
+          <div>
+            <small>ПАНЕЛЬ УПРАВЛЕНИЯ</small>
+            <h1 id="title"></h1>
+          </div>
+          <div class="row">
+            <span id="updated"></span><button id="refresh" title="Обновить" aria-label="Обновить"></button>
+          </div>
+        </header>
+        <div id="notice" role="alert"></div>
+        <div id="toolbar" class="row"></div>
+        <div id="content"></div>
+      </main>
+    </div>
+    <dialog>
+      <div class="row spread">
+        <h2 id="modalTitle"></h2>
+        <button id="close" aria-label="Закрыть">✕</button>
+      </div>
+      <div id="body"></div>
+    </dialog>
+  </body>
+</html>

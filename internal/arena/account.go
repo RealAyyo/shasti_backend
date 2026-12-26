@@ -58,7 +58,7 @@ func (s *Service) DeleteAccount(ctx context.Context, sessionHash []byte) error {
 func leaveBeforeDeletion(ctx context.Context, tx pgx.Tx, id string) error {
 	// Matchmaking may have already claimed this seat. After waiting for its
 	// transaction, the next statement sees the newly started game.
-	if _, err := tx.Exec(ctx, "delete from seats where player_id=$1 and game_id is null", id); err != nil {
+	if _, err := tx.Exec(ctx, cancelSearch, id); err != nil {
 		return err
 	}
 	var gameID string
